@@ -1,5 +1,11 @@
 # PlatformOps implementation status
 
+> **Superseded 2026-12-20 for delivery order and status by
+> [ROADMAP.md](ROADMAP.md).** This note covered 7 of 28 changes and its
+> "Delivery view", "Change status" and "Recommended next review sequence"
+> sections are historical. Its vocabulary, security-boundary and correction
+> sections remain current and are kept here.
+
 **Last reviewed:** 2026-09-27
 **Purpose:** Cross-change review dashboard. This is a navigation and
 status note, not a source of behavioral requirements. Each OpenSpec

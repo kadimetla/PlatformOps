@@ -7,6 +7,7 @@ reasoning, only the map.
 ## Document map
 | Doc | Covers | Status |
 |---|---|---|
+| [ROADMAP.md](ROADMAP.md) | Milestones M0-M4 with exit demos, curated hard dependencies, the compose/topology cycle and its resolution, proposed owners for overlapping changes, the 11-change archive backlog, and a status snapshot for all 28 changes | Created 2026-12-20; planning/navigation only, requirements stay in OpenSpec; snapshot refreshed with `openspec list` |
 | [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) | Cross-change delivery dashboard for the user-registration, organization-onboarding, Cloud Provider Service, Resource Scope bootstrap, and provision-flow OpenSpec changes; explains where status vs. requirements/design/tasks are recorded | Maintained review note, last reviewed 2026-09-23; OpenSpec task files remain the authoritative per-change completion ledger |
 | [CONTROL_PLANE_CODE_REVIEW.md](CONTROL_PLANE_CODE_REVIEW.md) | Findings record for `feature/create-provisioning-workflow` (`5a9cef3` vs `main` `8f5ae6d`), with remediation status | Historical findings remain evidence; remediation is tracked by `remediate-control-plane-review` |
 | [Operations knowledge retrieval OpenSpec](../openspec/changes/build-operations-knowledge-retrieval/) | Curated advisory operations knowledge, citations, and a separate non-mutating architecture/diagram review workflow | Planned; not an authorization, approval, routing, or execution mechanism |
