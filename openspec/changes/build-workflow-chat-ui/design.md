@@ -95,6 +95,21 @@ The wireframe uses an authenticated member state for Work and protected context
 examples. A separate guest state shows `Guest`, a sign-in action, and public
 workflow choices only; it shows neither Work queues nor an authorized context.
 
+## Mockups
+
+- [`mockup/shell.html`](mockup/shell.html) (added 2026-12-20): clickable
+  shell. Member/Guest preview, conversations, the five Work queues, the
+  environment selector, and a review card whose "Send for review" does not
+  approve anything. Open it directly in a browser; no build step.
+- [`docs/workflow-chat-ui-wireframe-v2.html`](../../../docs/workflow-chat-ui-wireframe-v2.html):
+  the earlier static wireframe (view and queue switching only) that the
+  paragraph above refers to.
+
+Library choices for this UI (assistant-ui chat layer, shadcn/ui design
+system) are recorded in
+[`docs/WORKFLOW_CHAT_UI_STACK.md`](../../../docs/WORKFLOW_CHAT_UI_STACK.md);
+tasks 1.1-1.2 and 3.1 should be read against it.
+
 ## Delivery order
 
 1. Shell, navigation, conversation list, centered transcript, composer.

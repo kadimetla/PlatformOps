@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlatformOps workflow chat shell (mockup)</title>
+<style>
+/* MOCKUP ONLY: no network, no auth. Illustrates openspec/changes/build-workflow-chat-ui/design.md.
+   Real app: assistant-ui chat layer + shadcn/ui components (docs/WORKFLOW_CHAT_UI_STACK.md). */
+:root{--bg:#f6f6f3;--surface:#fff;--ink:#1c1f23;--muted:#5b6470;--line:#e3e3de;--accent:#2457d6;--accent-soft:#e4eafb;--ok:#1a7f4b}
+@media (prefers-color-scheme:dark){:root{--bg:#14161a;--surface:#1c1f25;--ink:#e8eaee;--muted:#a0a8b5;--line:#2d323b;--accent:#7b9bf5;--accent-soft:#26304d;--ok:#4cc38a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{display:flex;flex-wrap:wrap;min-height:100vh}
+nav{flex:0 0 264px;background:var(--surface);border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:14px}
+.main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;min-height:100vh}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+header .t{flex:1 1 280px;min-width:0}
+.crumb,.sub,.note,.label{color:var(--muted)}
+.crumb{font-size:13px}
+.label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding:4px 8px}
+.body{flex:1;display:flex;flex-wrap:wrap;min-height:0}
+section{flex:1 1 480px;min-width:0;display:flex;flex-direction:column}
+.scroll{flex:1;overflow:auto;padding:24px 20px}
+.col{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+aside{flex:0 0 300px;background:var(--surface);border-left:1px solid var(--line);padding:20px;display:flex;flex-direction:column;gap:12px}
+.nv{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:8px;min-height:44px}
+.nv:hover{background:var(--accent-soft)}.nv[aria-current=true]{background:var(--accent-soft)}
+.nv.stack{flex-direction:column;align-items:flex-start;gap:0}
+.badge{font-size:12px;background:var(--line);border-radius:10px;padding:1px 8px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;min-height:44px}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:hover{border-color:var(--accent)}
+.b{padding:10px 14px;border-radius:12px;max-width:85%}
+.b.u{align-self:flex-end;background:var(--accent);color:#fff}
+.b.a{align-self:flex-start;background:var(--surface);border:1px solid var(--line)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;max-width:520px}
+.row{display:flex;flex-direction:column;gap:2px;text-align:left;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;min-height:44px}
+.row[aria-current=true]{border-color:var(--accent)}
+.step{display:flex;gap:10px;align-items:flex-start}
+.dot{width:10px;height:10px;border-radius:5px;margin-top:6px;flex:none;background:var(--line)}
+.dot.done{background:var(--ok)}.dot.cur{background:var(--accent)}
+.composer{padding:12px 20px 20px}.composer .col{flex-direction:row;gap:8px}
+.composer input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px;min-height:44px;background:var(--surface)}
+.sr{position:absolute;left:-9999px}
+.seg button{border:1px solid var(--line);background:var(--surface);padding:6px 10px;min-height:32px}
+.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.avatar{width:32px;height:32px;border-radius:16px;background:var(--accent-soft);display:inline-flex;align-items:center;justify-content:center;font-weight:600}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+(function () {
+  var QUEUES = [
+    ['mine', 'My requests', [['Checkout static site', 'Provision · plan drafted'], ['Onboard Acme', 'Organization · awaiting review'], ['Request viewer access', 'Access · submitted']]],
+    ['review', 'Needs my review', [['Payments API (staging)', 'Provision · requested by Dana Cole'], ['Globex organization', 'Onboarding · requested by Sam Ito']]],
+    ['action', 'Needs my action', [['Choose environment: Search', 'Provision · your input needed']]],
+    ['arch', 'Architecture reviews', [['Orders service diagram', '2 findings · acknowledge or request change']]],
+    ['done', 'Completed', [['Docs site (dev)', 'Provision · applied'], ['Initech organization', 'Onboarding · rejected'], ['Viewer access: Lee', 'Access · expired']]]
+  ];
+  var CONVS = [['c1', 'Checkout static site', 'Provision'], ['c2', 'Onboard Acme', 'Organization']];
+  var s = { member: true, view: 'chat', conv: 'c1', queue: 'review', row: null, env: null, submitted: false, formDone: false, pane: true, draft: '', extra: [] };
+  var app = document.getElementById('app');
+
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function q() { return QUEUES.filter(function (x) { return x[0] === s.queue; })[0]; }
+  function go(patch) { for (var k in patch) s[k] = patch[k]; render(); }
+
+  function steps() {
+    if (s.view === 'work') {
+      var r = s.row !== null ? q()[2][s.row] : null;
+      return r ? [['cur', r[0], r[1]], ['', 'Eligibility', 'Checked by the server when you act']] : [['', 'Select a row', 'Details appear here']];
+    }
+    return [['done', 'Intake', 'Provision request'], ['done', 'Context', 'Acme / Commerce / Checkout'],
+      [s.env ? 'done' : 'cur', 'Target', s.env ? 'Resolved: ' + s.env : 'Environment needed'],
+      [s.env ? 'done' : '', 'Plan', s.env ? 'Drafted' : 'Not started'],
+      [s.submitted ? 'cur' : '', 'Approval', s.submitted ? 'Waiting for reviewer' : 'Not requested']];
+  }
+
+  function chat() {
+    if (!s.member) return '<div class="b a">Hi, I\'m PlatformOps. You\'re not signed in, so I can help with public requests only. Sign in to provision or review work.</div>';
+    if (s.conv === 'new') return '<div class="b a">Hi Priya. What would you like to do? You can request infrastructure, onboard an organization, or review work.</div>';
+    if (s.conv === 'c2') {
+      return '<div class="b u">Onboard our organization.</div><div class="b a">Happy to. I need one detail first.</div>' +
+        '<div class="card"><label for="org"><b>Organization name</b></label><input id="org" placeholder="Acme Inc." style="border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px;background:var(--surface)"><div><button class="btn p" data-a="form">Continue</button></div></div>' +
+        (s.formDone ? '<div class="b a">Thanks. A reviewer will confirm your organization before it is created.</div>' : '');
+    }
+    var h = '<div class="b u">I need a static site for the checkout app.</div><div class="b a">Intent: provision · Project: Checkout. One detail is still needed.</div>';
+    if (!s.env) {
+      h += '<div class="card"><b>Choose an environment</b><span class="note">Options come from the server; only an ID is sent back.</span><div style="display:flex;flex-wrap:wrap;gap:8px">' +
+        ['dev', 'staging', 'production'].map(function (e) { return '<button class="btn" data-a="env" data-v="' + e + '">' + e + '</button>'; }).join('') + '</div></div>';
+    } else {
+      h += '<div class="b u">Environment: ' + esc(s.env) + '</div><div class="b a">Plan drafted: S3 + CloudFront in ' + esc(s.env) + '. Nothing runs until it is reviewed and approved.</div>';
+      h += s.submitted
+        ? '<div class="card"><b>Submitted for review</b><span class="note">Waiting for an eligible reviewer. Nothing has been applied; this card cannot approve itself.</span></div>'
+        : '<div class="card"><b>Provision plan · review required</b><span class="note">2 resources · estimated change only · no cloud credentials involved</span><div><button class="btn p" data-a="submit">Send for review</button></div></div>';
+    }
+    return h;
+  }
+
+  function render() {
+    var work = s.member && s.view === 'work', title, crumb;
+    if (!s.member || (s.conv === 'new' && !work)) title = 'New conversation'; else if (work) title = q()[1]; else title = s.conv === 'c2' ? 'Onboard Acme' : 'Checkout static site';
+    crumb = !s.member ? 'Guest · public workflows only' : work ? 'Acme · Work' : s.conv === 'new' ? 'Acme · no workflow yet' : s.conv === 'c2' ? 'Acme · organization onboarding'
+      : 'Acme / Commerce / Payments / Checkout' + (s.env ? ' / ' + s.env : ' · environment needed');
+    var nav = '<div><b style="font-size:16px">PlatformOps</b></div><button class="btn p" data-a="new" style="text-align:left">+ New chat</button>';
+    if (s.member) {
+      nav += '<div><div class="label">Conversations</div>' + CONVS.map(function (c) { return '<button class="nv stack" data-a="conv" data-v="' + c[0] + '"' + (s.view === 'chat' && s.conv === c[0] ? ' aria-current="true"' : '') + '><b style="font-weight:500">' + c[1] + '</b><span class="sub" style="font-size:12px">' + c[2] + '</span></button>'; }).join('') + '</div>';
+      nav += '<div><div class="label">Work</div>' + QUEUES.map(function (x) { return '<button class="nv" data-a="queue" data-v="' + x[0] + '"' + (work && s.queue === x[0] ? ' aria-current="true"' : '') + '><span>' + x[1] + '</span><span class="badge">' + x[2].length + '</span></button>'; }).join('') + '</div>';
+    } else {
+      nav += '<div><div class="label">Public workflows</div><div class="card" style="padding:8px">Request access</div><div class="card" style="padding:8px;margin-top:6px">Register an organization</div><p class="note">Sign in to see your conversations and Work.</p></div>';
+    }
+    var center = work
+      ? '<h2 style="margin:0;font-size:18px">' + q()[1] + '</h2><p class="note" style="margin:0">Server-projected queue. Opening a row never approves anything.</p>' +
+        q()[2].map(function (r, i) { return '<button class="row" data-a="row" data-v="' + i + '"' + (s.row === i ? ' aria-current="true"' : '') + '><b style="font-weight:500">' + r[0] + '</b><span class="note">' + r[1] + '</span></button>'; }).join('')
+      : chat() + s.extra.map(function (m) { return '<div class="b ' + m[0] + '">' + esc(m[1]) + '</div>'; }).join('');
+    var pane = s.member && s.pane
+      ? '<aside aria-label="Context"><b>' + (work ? 'Details' : 'Workflow progress') + '</b>' + steps().map(function (t) { return '<div class="step"><span class="dot ' + t[0] + '"></span><span><b style="font-weight:500">' + t[1] + '</b><br><span class="note" style="font-size:13px">' + t[2] + '</span></span></div>'; }).join('') +
+        '<p class="note" style="font-size:12px;border-top:1px solid var(--line);padding-top:10px;margin:8px 0 0">Display only. Every action is re-checked by the workflow on the server.</p>' +
+        (work && s.row !== null ? '<button class="btn" data-a="open">Open in chat</button>' : '') + '</aside>' : '';
+    var who = s.member
+      ? '<button class="btn" data-a="pane">' + (s.pane ? 'Hide context' : 'Show context') + '</button><span><span class="avatar" aria-hidden="true">PN</span> Priya Nair · Acme</span>'
+      : '<span class="sub">Guest</span><button class="btn p" data-a="member">Sign in</button>';
+    app.innerHTML = '<nav aria-label="Primary">' + nav + '</nav><div class="main"><header><div class="t"><b>' + title + '</b><div class="crumb">' + crumb + '</div></div>' +
+      '<div class="seg sub" style="font-size:12px">Mockup view as <button data-a="member" aria-pressed="' + s.member + '">Member</button><button data-a="guest" aria-pressed="' + !s.member + '">Guest</button></div>' + who + '</header>' +
+      '<div class="body"><section aria-label="Conversation"><div class="scroll"><div class="col">' + center + '</div></div>' +
+      '<div class="composer"><div class="col"><label class="sr" for="msg">Message PlatformOps</label><input id="msg" placeholder="Ask PlatformOps…" value="' + esc(s.draft) + '"><button class="btn" data-a="send" style="background:var(--ink);color:var(--bg)">Send</button></div></div></section>' + pane + '</div></div>';
+    var input = document.getElementById('msg');
+    input.addEventListener('input', function () { s.draft = input.value; });
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') send(); });
+  }
+  function send() {
+    if (!s.draft.trim()) return;
+    s.extra.push(['u', s.draft], ['a', '(mock) The server would stream a reply here.']); s.draft = ''; render();
+  }
+  app.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-a]'); if (!el) return;
+    var a = el.getAttribute('data-a'), v = el.getAttribute('data-v');
+    if (a === 'new') go({ view: 'chat', conv: 'new', row: null, extra: [] });
+    else if (a === 'conv') go({ view: 'chat', conv: v, row: null });
+    else if (a === 'queue') go({ view: 'work', queue: v, row: null });
+    else if (a === 'row') go({ row: +v, pane: true });
+    else if (a === 'env') go({ env: v });
+    else if (a === 'submit') go({ submitted: true });
+    else if (a === 'form') go({ formDone: true });
+    else if (a === 'member') go({ member: true });
+    else if (a === 'guest') go({ member: false });
+    else if (a === 'pane') go({ pane: !s.pane });
+    else if (a === 'open') go({ view: 'chat', conv: 'c1', row: null });
+    else if (a === 'send') send();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
