@@ -9,6 +9,17 @@
   authenticator, session issuer, actor resolver, and only the configured
   command handlers; verify an unconfigured workflow returns 404 from `/commands`.
 
+- [ ] 1.3 (Amendment 2026-12-20) Add settings for the trusted-proxy CIDR list,
+  a bounded session lifetime, the verification-delivery adapter, and the key
+  provider; verify a malformed CIDR list, an out-of-range lifetime, and an
+  unknown adapter each stop startup, and that an unset proxy list trusts none.
+- [ ] 1.4 (Amendment) Require a production key provider for the session
+  signing key, CSRF HMAC key and registration-token HMAC key when the
+  environment is production; verify production without one fails closed and
+  the local-environment provider is still refused. Depends on
+  `define-org-deployment-topology` 2.1; until it lands, production startup
+  failing is the expected result.
+
 ## 2. Runtime actor store
 
 - [ ] 2.1 Implement `PostgresBrowserRuntimeActorStore` over
@@ -46,6 +57,43 @@
   address or client payload is trusted.
 - [x] 3a.3 Verify malformed, missing, and invalid browser cookies reject
   protected commands before routing.
+
+## 3b. Verification email delivery (Amendment 2026-12-20)
+
+- [ ] 3b.1 Add the console adapter for development behind the link-construction
+  boundary from 3.1; verify it prints only the fragment-only link and refuses
+  `PLATFORMOPS_ENVIRONMENT=production`.
+- [ ] 3b.2 Add the standard-library SMTP adapter requiring TLS with credentials
+  from the key provider; verify plaintext connections are refused and no
+  address, token or link appears in logs or diagnostics.
+- [ ] 3b.3 Select the adapter from settings in the factory; verify a delivery
+  failure keeps the generic pending response and is recorded without the
+  address or token.
+
+## 3c. Shared, proxy-aware abuse controls (Amendment 2026-12-20)
+
+- [ ] 3c.1 Add `gateway/auth/migrations/003_registration_rate_events.sql` and a
+  PostgreSQL `RegistrationRateLimiter` with per-email and per-source limits and
+  retention purge; verify limits hold across a simulated restart and across two
+  limiter instances (database tests skip without `PLATFORMOPS_DATABASE_URL`;
+  a fake-connection unit test always runs).
+- [ ] 3c.2 Derive the `/login` source from the trusted-proxy policy: peer
+  address unless the peer is a trusted proxy, then the right-most untrusted
+  `X-Forwarded-For` entry; verify a spoofed header from an untrusted peer is
+  ignored and that two users behind one trusted proxy do not share a bucket.
+
+## 3d. Session continuity (Amendment 2026-12-20)
+
+- [ ] 3d.1 Add `rotate_csrf(session_id)` to the browser session repository
+  (in-memory and PostgreSQL); verify the old proof stops working and expiry is
+  unchanged.
+- [ ] 3d.2 Add `POST /auth/session/restore` requiring the valid cookie and the
+  exact configured Origin; verify it returns only `subject` and `csrf_proof`,
+  sets no-store caching, rejects a missing cookie or wrong Origin with a
+  generic failure, and does not extend the session expiry.
+- [ ] 3d.3 Coordinate with `build-chat-workflow-context` task 3.8 so the login
+  page calls restore on load when a cookie is present, before prompting for a
+  new email link.
 
 ## 4. Documentation and verification
 

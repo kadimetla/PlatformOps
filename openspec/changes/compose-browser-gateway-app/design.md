@@ -89,16 +89,107 @@ an unconfigured workflow stays absent so `/commands` answers 404 for it (the
 router's existing "workflow is not enabled"). No handler is registered with a
 stub that always succeeds.
 
+## Amendment 2026-12-20: gaps found against the code
+
+Four findings, each checked in the repository, change this design. Earlier
+text stays as written; where it is now wrong, the note below supersedes it.
+
+| Finding | Evidence | Resolution below |
+|---|---|---|
+| No email is ever sent | `VerificationEmailDelivery` (`gateway/auth/registration.py:267`) has only test fakes | Delivery adapters |
+| Rate limiting is per-process and the source is the proxy | `InMemoryRegistrationRateLimiter` docstring: "production injects a shared limiter"; `/login` uses `request.client.host` (`transports/http.py`) | Shared, proxy-aware abuse controls |
+| Production cannot start | `LocalEnvironmentBrowserSessionSigningKeyProvider` refuses production; no secret-manager provider exists | Key provider dependency |
+| A reload forces a new email link | Session TTL 900 s, no refresh (`build-browser-session-auth` design); CSRF proof held only in browser memory (`frontend/src/lib/browserSession.ts`) | Session continuity |
+
+### Verification email delivery adapters
+
+`VerificationEmailDelivery.send_verification(email, token)` stays the
+boundary; the link-construction boundary (task 3.1) wraps it so no adapter
+builds a URL. Two adapters, chosen by settings:
+
+- **Console** (development only): writes the fragment-only link to the
+  process console. It refuses to run when `PLATFORMOPS_ENVIRONMENT=production`.
+- **SMTP** (first production adapter): standard-library `smtplib`, TLS
+  required (implicit TLS or STARTTLS, never plaintext), credentials from the
+  key/secret provider. Provider-specific mail APIs are later adapters behind
+  the same protocol.
+
+A delivery failure keeps the generic pending response, is recorded through
+`RegistrationDiagnostics` without the address or token, and never reveals
+whether the address exists. The link and token never appear in logs.
+
+### Shared, proxy-aware abuse controls
+
+**Supersedes** "reuse `RegistrationService`'s existing rate limiting" below
+and the sentence deferring a trusted-proxy policy: the existing limiter is
+in-memory, resets on restart and is not shared across instances.
+
+- A PostgreSQL-backed `RegistrationRateLimiter` records bounded events
+  (hashed canonical email, source, time) in a new table, with the same
+  per-email and per-source limits and a retention purge. The in-memory
+  limiter remains for tests.
+- Source derivation: `PLATFORMOPS_TRUSTED_PROXY_CIDRS` lists the proxies that
+  may speak for a client. If the direct peer is **not** in that list, the
+  source is the peer address and any forwarded header is ignored. If it is,
+  the source is the right-most `X-Forwarded-For` entry that is not itself a
+  trusted proxy. Unset means no proxy is trusted. A malformed value stops
+  startup.
+- Without this, every user behind an ingress shares one source bucket and a
+  single burst suppresses link delivery for everyone.
+
+### Production key provider dependency
+
+The session signing key, CSRF HMAC key and registration-token HMAC key are
+read through a provider interface. In production the factory requires a
+production provider and fails closed without one; the local-environment
+provider continues to refuse production. The production provider is supplied
+by `define-org-deployment-topology` (task 2.1). Until it exists, production
+startup is expected to fail, which is the safe default and not a defect.
+
+### Session continuity after a reload
+
+The CSRF proof is intentionally browser-memory-only, so a reload drops it
+while the HttpOnly cookie remains. Add `POST /auth/session/restore`:
+
+- Requires the valid session cookie **and** the exact configured Origin; no
+  CSRF proof is required because that proof is what is being restored.
+- Rotates the proof (the repository gains `rotate_csrf(session_id)`; the old
+  proof stops working), returns only `{subject, csrf_proof}`, and sets
+  `Cache-Control: no-store`.
+- Does **not** extend the session expiry, so it is not a sliding session.
+- Cross-site pages cannot read the response (same-origin policy) and are
+  stopped by the Origin check. Script already running in the app could call
+  it, but such script can already make authenticated requests with the proof
+  in memory, so it gains persistence of access only for the cookie's lifetime.
+
+The session lifetime becomes a bounded setting (default unchanged at 900 s).
+Whether to raise the default is an open question; this change makes it
+configurable and does not raise it silently.
+
+### Open questions
+
+- Default session lifetime, and whether an idle versus absolute limit is
+  wanted (decision for the owners of `build-browser-session-auth`).
+- SMTP only for the first production adapter, or a hosted mail API first.
+
 ## Risks / Trade-offs
 
+- [Risk] (Amendment) A trusted-proxy list set too broadly lets a client spoof
+  its source -> Mitigation: default to trusting no proxy, use the right-most
+  untrusted entry, and test spoofed headers from untrusted peers.
+- [Risk] (Amendment) The restore route widens what a cookie alone can do ->
+  Mitigation: exact Origin required, proof rotation, no expiry extension, and
+  the argument above that it grants no new power over what in-page script
+  already has.
 - [Risk] The cookie is always `Secure`; browser handling of plain-HTTP local
   development is not portable, especially outside `localhost` -> Mitigation:
   document local HTTPS as the supported cross-browser development path; do not
   weaken the cookie attribute for dev. Browser-specific localhost behavior is
   a compatibility check, not an authorization exception.
 - [Risk] Public routes invite token guessing -> Mitigation: reuse
-  `RegistrationService`'s existing rate limiting and one-time consumption; the
-  routes add no new token logic.
+  `RegistrationService`'s one-time consumption; the routes add no new token
+  logic. (Corrected 2026-12-20: the existing rate limiter is in-memory and
+  per-process; see the shared limiter in the Amendment section.)
 - [Risk] A cross-site page could trigger login-email delivery -> Mitigation:
   require the exact configured Origin even though this public entry point has
   no CSRF proof, and apply per-email plus direct-peer rate limits.
