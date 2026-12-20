@@ -76,6 +76,13 @@ Next.js, no `selfManagedAgents` proxy layer. Reasons:
   `transports/http.py` at all -- that decoupling is the point of AG-UI
   being transport-agnostic in the first place.
 
+> **Note 2026-12-20 -- extended by
+> [WORKFLOW_CHAT_UI_STACK.md](WORKFLOW_CHAT_UI_STACK.md).** The decision
+> above (no CopilotKit Runtime, AG-UI + A2UI directly) still holds. The
+> hand-built chat store in `frontend/` is now planned to give way to
+> assistant-ui's AG-UI adapter (a client library, not a runtime server);
+> see that doc for the spike findings and required changes.
+
 ## Verified Wire Shapes
 Two corrections were made mid-session after inspecting the actually
 installed npm packages' real type declarations/Zod schemas/example
