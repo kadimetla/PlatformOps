@@ -62,6 +62,13 @@ under `build-chat-workflow-context`. An Environment segment appears only after
 the owning provisioning workflow resolves it from server-authorized selection;
 the context crumb never claims an unresolved target.
 
+*Amended 2026-12-20:* the crumb above uses display names. The chat header
+shows the slug form `org:bu:team/project/env` (for example
+`acme:commerce:payments/checkout/prod`), projected by the server and never
+parsed back into a target; see `docs/RESOURCE_SCOPE_NAMESPACE.md`. The earlier
+display-name example is kept as the original wording; whether display names
+are added later is open there.
+
 Settings is a separate shell destination. It presents only sections the server
 projects as visible:
 
