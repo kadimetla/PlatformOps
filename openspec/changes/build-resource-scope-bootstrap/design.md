@@ -154,6 +154,14 @@ No matching allow, any applicable deny, an unmet condition, or ambiguous
 binding selection denies the operation. The provider execution identity is
 separate from the authenticated human principal.
 
+## Amended 2026-12-20: naming and open modeling gaps
+The decisions above are unchanged. Grounding against the code and vendor
+guidance (`docs/RESOURCE_SCOPE_NAMESPACE.md`) found three gaps, each needing
+its own change before code: no environment class (production vs.
+non-production), no governed move for a team or project, and no rule on where
+new controls attach. The last-segment term is `env`; `workspace` and
+`namespace` are not used for it.
+
 ## Risks / Trade-offs
 
 - [Risk] Multiple bindings make routing ambiguous → Mitigation: require

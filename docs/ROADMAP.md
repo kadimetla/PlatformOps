@@ -77,6 +77,23 @@ Proposed 2026-12-20; each needs the owning change's author to confirm.
 | `deliver-browser-chat-foundation` vs. this roadmap | Its sequence should point here for order so two orders do not compete (not yet reconciled) |
 | `build-chat-workflow-context` 3.6-3.8 vs. compose 3.2-3.3 | Compose owns the server endpoints; the context change owns the browser bridge |
 
+## Captured fixes and gaps
+Found 2026-12-20 while settling the scope naming
+([RESOURCE_SCOPE_NAMESPACE.md](RESOURCE_SCOPE_NAMESPACE.md)). Not yet scheduled
+unless noted.
+
+| Item | Where | Action |
+|---|---|---|
+| Two scope models coexist: grants, ceiling, approvals and IdP mappings use the legacy `Scope(org, bu, project, workspace)` with `*` wildcards; provision uses the registered hierarchy | `gateway/auth/grants.py:21`, `gateway/policy/ceiling.py:40`, `gateway/approval.py:39`, `workflows/provision/schemas.py:14` | Proposed: `unify-resource-scope-model`; land before `define-request-bundle-and-approval-receipt` |
+| `/runs` approval text prints `aiq:it/invoices/dev` (no team, says `workspace`) | `interaction/agui.py` `_message_for` | Fixed by `unify-resource-scope-model` task 3.1 |
+| No environment class, so production is identified only by slug text | `gateway/resource_scope_registry.py:74` | Needs its own change; not proposed yet |
+| No governed move for a team or project | registry and governance code | Needs its own change; not proposed yet |
+| No display name separate from slug | registry models | Wait until a screen needs it |
+| `/commands` stream has no text event, so slash commands render an empty bubble in the new shell | `transports/http.py` command stream | Add with the shell's command handling |
+| `@ag-ui/client` 0.0.57 is incompatible with assistant-ui's adapter (needs ^1.0.3) | `frontend/package.json`, `frontend/src/lib/agui.ts:274` | `build-workflow-chat-ui` task 0.2 |
+| `build-agui-a2ui-transport` fails `openspec validate --strict`: four requirements over 500 characters (same fault fixed in `compose-browser-gateway-app`) | `openspec/changes/build-agui-a2ui-transport/specs/` | Split them before archiving that change |
+| `allowed-tools` frontmatter fix is unconfirmed | `skills/provision-infra/SKILL.md` | Parse the frontmatter and drop the warning in `AGENTS.md` |
+
 ## Baseline housekeeping
 Eleven changes are fully ticked but not archived, so `openspec/specs/` holds
 one capability and does not describe what exists. Archive them oldest first so
@@ -108,6 +125,7 @@ Not started as of this document.
 | `build-provision-flow` | 11/13 (3.5, 3.6 open) | M2 tail |
 | `build-onboarding-administrator-wizard` | 3/7 | M2 |
 | `remediate-control-plane-review` | 16/17 (2.6 open) | M2 tail |
+| `unify-resource-scope-model` | 0/9 | M2 (before the bundle change) |
 | `build-local-store` | 0/10 | M3 |
 | `build-org-connector` | 0/12 | M3 |
 | `define-org-deployment-topology` | 0/10 | M3 |

@@ -76,7 +76,7 @@ aside{flex:0 0 300px;background:var(--surface);border-left:1px solid var(--line)
       var r = s.row !== null ? q()[2][s.row] : null;
       return r ? [['cur', r[0], r[1]], ['', 'Eligibility', 'Checked by the server when you act']] : [['', 'Select a row', 'Details appear here']];
     }
-    return [['done', 'Intake', 'Provision request'], ['done', 'Context', 'Acme / Commerce / Checkout'],
+    return [['done', 'Intake', 'Provision request'], ['done', 'Context', 'acme:commerce:payments/checkout'],
       [s.env ? 'done' : 'cur', 'Target', s.env ? 'Resolved: ' + s.env : 'Environment needed'],
       [s.env ? 'done' : '', 'Plan', s.env ? 'Drafted' : 'Not started'],
       [s.submitted ? 'cur' : '', 'Approval', s.submitted ? 'Waiting for reviewer' : 'Not requested']];
@@ -106,8 +106,8 @@ aside{flex:0 0 300px;background:var(--surface);border-left:1px solid var(--line)
   function render() {
     var work = s.member && s.view === 'work', title, crumb;
     if (!s.member || (s.conv === 'new' && !work)) title = 'New conversation'; else if (work) title = q()[1]; else title = s.conv === 'c2' ? 'Onboard Acme' : 'Checkout static site';
-    crumb = !s.member ? 'Guest · public workflows only' : work ? 'Acme · Work' : s.conv === 'new' ? 'Acme · no workflow yet' : s.conv === 'c2' ? 'Acme · organization onboarding'
-      : 'Acme / Commerce / Payments / Checkout' + (s.env ? ' / ' + s.env : ' · environment needed');
+    crumb = !s.member ? 'Guest · public workflows only' : work ? 'acme · Work' : s.conv === 'new' ? 'acme · no workflow yet' : s.conv === 'c2' ? 'acme · organization onboarding'
+      : 'acme:commerce:payments/checkout' + (s.env ? '/' + s.env : ' · environment needed');
     var nav = '<div><b style="font-size:16px">PlatformOps</b></div><button class="btn p" data-a="new" style="text-align:left">+ New chat</button>';
     if (s.member) {
       nav += '<div><div class="label">Conversations</div>' + CONVS.map(function (c) { return '<button class="nv stack" data-a="conv" data-v="' + c[0] + '"' + (s.view === 'chat' && s.conv === c[0] ? ' aria-current="true"' : '') + '><b style="font-weight:500">' + c[1] + '</b><span class="sub" style="font-size:12px">' + c[2] + '</span></button>'; }).join('') + '</div>';
