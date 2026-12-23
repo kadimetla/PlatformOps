@@ -101,6 +101,12 @@ workflow choices only; it shows neither Work queues nor an authorized context.
   shell. Member/Guest preview, conversations, the five Work queues, the
   environment selector, and a review card whose "Send for review" does not
   approve anything. Open it directly in a browser; no build step.
+- [`mockup/flows.html`](mockup/flows.html) (added 2026-12-23): scenario player.
+  Seven flows with the AG-UI events that drive each step and the requirements
+  each one exercises, tagged by slice (S1 first slice, S2 waits on grants, M2
+  review loop, M4 breadth). Desktop/tablet/mobile toggle. Open it directly in a
+  browser; no build step. Scores and diagnostics shown beside the app are
+  server-side only and never appear in the app itself. All data is illustrative.
 - [`docs/workflow-chat-ui-wireframe-v2.html`](../../../docs/workflow-chat-ui-wireframe-v2.html):
   the earlier static wireframe (view and queue switching only) that the
   paragraph above refers to.
