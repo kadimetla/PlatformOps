@@ -63,7 +63,11 @@ from interaction.a2ui import (
     hitl_event_to_a2ui_messages,
     platformops_event_to_a2ui_messages,
 )
-from interaction.agui import hitl_event_to_run_finished, platformops_event_to_run_finished
+from interaction.agui import (
+    hitl_event_to_run_finished,
+    platformops_event_to_run_finished,
+    run_result_to_text,
+)
 from interaction.events import HITLEvent, PlatformOpsEvent
 from workflows.intake.tools import select_intent
 
@@ -258,6 +262,12 @@ def create_app(
             yield encoder.encode(
                 ag_ui.RunStartedEvent(thread_id=run_input.thread_id, run_id=run_input.run_id)
             )
+            message_id = f"{run_input.run_id}-text"
+            yield encoder.encode(ag_ui.TextMessageStartEvent(message_id=message_id, role="assistant"))
+            yield encoder.encode(
+                ag_ui.TextMessageContentEvent(message_id=message_id, delta=run_result_to_text(result))
+            )
+            yield encoder.encode(ag_ui.TextMessageEndEvent(message_id=message_id))
             for message in a2ui_messages:
                 # A2UI messages carry their kind as a key ("createSurface"
                 # or "updateComponents"), not a "type" field -- see

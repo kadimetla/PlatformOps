@@ -8,6 +8,7 @@ from interaction.agui import (
     hitl_event_to_run_finished,
     hitl_response_to_resume_entry,
     platformops_event_to_run_finished,
+    run_result_to_text,
 )
 from interaction.events import (
     EventKind,
@@ -174,3 +175,33 @@ def test_cancel_response_maps_to_cancelled_resume_without_payload():
         "interruptId": "hitl-1",
         "status": "cancelled",
     }
+
+
+def test_run_result_text_for_hitl_event_is_the_interrupt_message():
+    assert run_result_to_text(_approval_event()) == (
+        "Approval required for aiq:it/invoices/dev."
+    )
+
+
+def test_run_result_text_for_routed_event_names_the_route():
+    event = PlatformOpsEvent(
+        event_id="evt-1",
+        request_id="req-3",
+        kind=EventKind.ROUTE_RESOLVED,
+        payload={"route": "compliance_check", "unsupported_reason": None},
+        created_at=NOW,
+    )
+
+    assert run_result_to_text(event) == "Routed to compliance_check."
+
+
+def test_run_result_text_for_unsupported_route_gives_the_reason():
+    event = PlatformOpsEvent(
+        event_id="evt-2",
+        request_id="req-4",
+        kind=EventKind.ROUTE_RESOLVED,
+        payload={"route": None, "unsupported_reason": "no workflow for this yet"},
+        created_at=NOW,
+    )
+
+    assert run_result_to_text(event) == "no workflow for this yet"
