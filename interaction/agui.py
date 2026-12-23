@@ -72,6 +72,19 @@ def _response_schema_for(event: HITLEvent) -> dict[str, Any]:
     return {"type": "object", "additionalProperties": True}
 
 
+def run_result_to_text(result: HITLEvent | PlatformOpsEvent) -> str:
+    """One readable line for the transcript, so every AG-UI client (web, TUI)
+    shows something for a run, not only those that render A2UI surfaces."""
+    if isinstance(result, HITLEvent):
+        return _message_for(result)
+    payload = result.payload
+    if payload.get("unsupported_reason"):
+        return str(payload["unsupported_reason"])
+    if payload.get("route"):
+        return f"Routed to {payload['route']}."
+    return result.kind.value
+
+
 def hitl_event_to_interrupt(event: HITLEvent) -> dict[str, Any]:
     """Map a PlatformOps HITLEvent to AG-UI's Interrupt shape."""
     interrupt: dict[str, Any] = {

@@ -228,6 +228,24 @@ def test_invalid_browser_scope_hint_returns_400():
     assert response.json()["detail"] == "scope must use org:bu/project/workspace"
 
 
+def test_run_streams_a_text_message_between_run_started_and_run_finished():
+    client = _client(_fake())
+
+    response = client.post(
+        "/runs", json=_run_input("t-1", "r-1", text="compliance_check: does this comply?")
+    )
+
+    types = [
+        json.loads(line[len("data: ") :])["type"]
+        for line in response.text.splitlines()
+        if line.startswith("data: ")
+    ]
+    assert types.index("RUN_STARTED") < types.index("TEXT_MESSAGE_START")
+    assert types.index("TEXT_MESSAGE_START") < types.index("TEXT_MESSAGE_CONTENT")
+    assert types.index("TEXT_MESSAGE_CONTENT") < types.index("TEXT_MESSAGE_END")
+    assert types.index("TEXT_MESSAGE_END") < types.index("RUN_FINISHED")
+
+
 def test_ambiguous_message_returns_clarification_interrupt():
     client = _client(_fake(_tool_call(clarifying_question="which app?")))
 
