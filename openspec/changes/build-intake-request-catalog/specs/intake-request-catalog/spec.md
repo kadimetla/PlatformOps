@@ -3,7 +3,7 @@
 ### Requirement: The request catalog is reviewed, versioned and authority-free
 The system SHALL load predefined requests from a versioned catalog whose
 entries have a unique stable ID, a version, an audience, a current `Intent`,
-and at least three example utterances. It SHALL reject an entry that names a
+and at least five example utterances. It SHALL reject an entry that names a
 route, scope, organization, grant, principal, or approval outcome, and SHALL
 refuse to start with an invalid catalog.
 
@@ -94,3 +94,68 @@ request text in matcher diagnostics.
 #### Scenario: Diagnostics for a match
 - **WHEN** a match is logged
 - **THEN** the record holds the entry ID, version and score and not the user's text
+
+### Requirement: Matcher scores share one range
+The system SHALL require every matcher to return scores in the closed
+interval from 0 to 1 and SHALL apply one decision function and one set of
+thresholds to all matchers. It SHALL reject a score outside that range.
+
+#### Scenario: Score outside the range
+- **WHEN** a matcher returns a score below 0 or above 1
+- **THEN** the match is rejected and intake falls through
+
+### Requirement: The shipped matcher is the smallest that passes evaluation
+The system SHALL run each candidate matcher through the evaluation on the
+development split, report the finalist once on the holdout split, and ship
+the smallest candidate with zero wrong auto-routes whose assisted coverage is
+not worse than the keyword baseline. It SHALL NOT tune thresholds on the holdout split.
+
+#### Scenario: A smaller model passes
+- **WHEN** a smaller candidate passes the gate and a larger one does not improve on it
+- **THEN** the smaller candidate is the one enabled
+
+#### Scenario: Threshold chosen from the holdout
+- **WHEN** a threshold is changed after viewing holdout results
+- **THEN** the evaluation is invalid and is rerun without using the holdout
+
+### Requirement: Entries describe themselves and may name requests that must not route
+The system SHALL require each entry to have a non-blank description of what it
+is for and not for, and SHALL support reviewed no-match anchors. It SHALL fall
+through when a request's best vector is a no-match anchor. A description or
+anchor SHALL carry no authority and SHALL NOT cause a route.
+
+#### Scenario: Request nearest a no-match anchor
+- **WHEN** a request's best-scoring vector belongs to a no-match anchor
+- **THEN** intake falls through to the model tier and takes no catalog route
+
+#### Scenario: Description copied into a labeled case
+- **WHEN** a positive labeled case is nearly identical to an entry description
+- **THEN** the labeled set is rejected as copied from the catalog
+
+### Requirement: The embedding cache holds only authored text
+The system SHALL cache embeddings only for authored catalog text and the
+labeled set, keyed by model name, model revision and a hash of the text, and
+SHALL re-embed on any mismatch. It SHALL NOT write a user's request to the
+cache and SHALL treat the cache as derived data that is not committed.
+
+#### Scenario: Model revision changes
+- **WHEN** the configured model revision differs from a cached record's
+- **THEN** the text is re-embedded and the old record is not used
+
+#### Scenario: A user request is matched
+- **WHEN** a request is embedded at call time
+- **THEN** its vector and text are not written to the cache
+
+### Requirement: Combined scores keep their magnitude
+The system SHALL combine matchers only by a weighted sum of normalized
+scores, with the weight chosen on the development split, and SHALL NOT use
+rank-only fusion for the band decision. It SHALL build a combined matcher only
+when no single matcher passes the gate.
+
+#### Scenario: A single matcher passes
+- **WHEN** one matcher alone passes the gate
+- **THEN** no combined matcher is built
+
+#### Scenario: Two scores with different sizes
+- **WHEN** one matcher gives 0.95 and another 0.55 for the same entry
+- **THEN** the combined score reflects both magnitudes and not only their ranks

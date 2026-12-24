@@ -31,7 +31,7 @@ unless the dependency table says otherwise.
 | **M1** | Usable chat | `build-chat-workflow-context`, `deliver-browser-chat-foundation`, `build-chat-conversations`, `build-context-and-settings`, `build-workflow-chat-ui` | Sign in, chat, switch context, resume a conversation, in the new shell ([stack decision](WORKFLOW_CHAT_UI_STACK.md)) |
 | **M2** | Review loop | `define-request-bundle-and-approval-receipt`, `build-reviewer-inbox`, `build-work-items`, `build-provision-flow` (tail), `build-onboarding-administrator-wizard`, `remediate-control-plane-review` (tail) | A request reaches a second person, who approves it; a signed receipt is verified before any executor would run |
 | **M3** | Local to org | `build-local-store`, `build-org-connector`, `define-org-deployment-topology` | A local tool submits a bundle to the org gateway offline-first and shows a verified receipt |
-| **M4** | Breadth | `build-intake-request-catalog`, `build-operations-knowledge-retrieval` | Common requests route without a model call; advice carries citations |
+| **M4** | Breadth | `build-intake-request-catalog` *(parked 2026-12-24; chat starts from a capability dropdown instead)*, `build-operations-knowledge-retrieval` | Advice carries citations; common-request routing without a model call is parked |
 
 ```mermaid
 flowchart LR
@@ -129,7 +129,7 @@ Not started as of this document.
 | `build-local-store` | 0/10 | M3 |
 | `build-org-connector` | 0/12 | M3 |
 | `define-org-deployment-topology` | 0/10 | M3 |
-| `build-intake-request-catalog` | 0/16 | M4 |
+| `build-intake-request-catalog` | 4/24 (parked 2026-12-24) | M4 |
 | `build-operations-knowledge-retrieval` | 0/11 | M4 |
 
 ## Refreshing this document
