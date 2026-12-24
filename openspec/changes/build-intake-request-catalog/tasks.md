@@ -1,6 +1,6 @@
 ## 1. Catalog contract
 
-- [ ] 1.1 Add `workflows/intake/request_catalog.py`: entry schema, loader and validation (unique IDs, >=3 utterances, current `Intent`, audience, authority-key rejection); verify each rejection case fails startup.
+- [x] 1.1 Add `workflows/intake/request_catalog.py`: entry schema, loader and validation (unique IDs, >=3 utterances, current `Intent`, audience, authority-key rejection); verify each rejection case fails startup. — evidence: `tests/workflows/intake/test_request_catalog.py::test_authority_bearing_entry_field_is_rejected_and_named`, `::test_unknown_intent_is_rejected`, `::test_near_duplicate_utterances_do_not_count_as_three`, `::test_duplicate_ids_are_rejected_and_named`, `::test_slot_key_outside_the_allow_list_is_rejected_and_named`, `::test_empty_catalog_is_rejected` (46 tests; four mutations of the validators each fail tests)
 - [ ] 1.2 Add the initial catalog file for the three existing intents; verify every entry loads and each maps to a current `Intent`.
 - [ ] 1.3 Build one index per audience; verify a guest query never scores or returns a member-only entry.
 

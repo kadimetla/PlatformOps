@@ -21,6 +21,17 @@ organization, grant, principal, or approval outcome; the loader rejects any
 entry that carries an authority-bearing key (same rule as the browser
 command path).
 
+*Amended 2026-12-23 (task 1.1):* the loader rejects authority by **allow-list,
+not by recognizing authority-bearing names**. Entry fields and `slots` keys
+are a fixed set (`slots` currently allows only `stack_hint`), so any other
+field, harmless or not, fails loading and the error names it. This is stricter
+than "same rule as the browser command path" (`transports/http.py`), which is
+a denylist of key fragments. Also decided while building it: "at least three
+utterances" means three **distinct** after case and whitespace normalization;
+an empty catalog is rejected; `id` is a lowercase slug of 3-64 characters.
+Cross-entry duplicate utterances are not rejected yet; the labeled set (task
+2.1) will show whether they matter.
+
 ### Catalog entry
 ```yaml
 - id: provision.static-site        # stable, unique, never reused
