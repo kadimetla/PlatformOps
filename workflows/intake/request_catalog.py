@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from gateway.schemas import Intent
 
+DEFAULT_CATALOG_PATH = Path(__file__).parent / "catalog" / "requests.yaml"
 _ID = re.compile(r"^[a-z][a-z0-9_.-]{2,63}$")
 _MIN_UTTERANCES = 3
 # Hints that may accompany an entry. Add a key only when a workflow needs it.
@@ -85,6 +86,12 @@ class Catalog(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     entries: tuple[CatalogEntry, ...]
+
+    def visible_to(self, audience: Audience) -> tuple[CatalogEntry, ...]:
+        """A guest sees only guest entries; a member sees every entry."""
+        if audience is Audience.MEMBER:
+            return self.entries
+        return tuple(entry for entry in self.entries if entry.audience is Audience.GUEST)
 
 
 def _describe(label: str, error: ValidationError) -> str:

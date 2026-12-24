@@ -189,3 +189,18 @@ def test_slot_key_outside_the_allow_list_is_rejected_and_named(slot):
 
 def test_blank_slot_value_is_rejected():
     _rejects([_entry(slots={"stack_hint": "  "})], "stack_hint")
+
+
+def test_guest_sees_only_guest_entries_and_member_sees_all():
+    catalog = parse_catalog(
+        [
+            _entry(id="inquiry.capabilities", audience="guest", intent="inquiry"),
+            _entry(id="provision.static-site", audience="member"),
+        ]
+    )
+
+    assert [e.id for e in catalog.visible_to(Audience.GUEST)] == ["inquiry.capabilities"]
+    assert {e.id for e in catalog.visible_to(Audience.MEMBER)} == {
+        "inquiry.capabilities",
+        "provision.static-site",
+    }

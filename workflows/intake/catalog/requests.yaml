@@ -1,0 +1,91 @@
+# Predefined requests for intake (build-intake-request-catalog). Reviewed by
+# pull request. An entry supplies an Intent and hints only; routing, scope and
+# approval stay in resolve_route and the gateway. Schema: request_catalog.py.
+#
+# Audience: a guest sees only `guest` entries; a member sees all of them.
+# `compliance.check-architecture` is `member` until the product decides whether
+# a guest may run it (assumption, not a decision).
+#
+# `provision.static-site` is the only entry tied to a real deployment profile
+# (aws-static-web, workflows/provision/profiles.py). `provision.other-
+# infrastructure` is deliberately broad: it only picks the provision intent and
+# the provision workflow itself reports a request it cannot build.
+- id: provision.static-site
+  version: 1
+  title: Request a static website
+  audience: member
+  intent: provision
+  utterances:
+    - I need a static site for an app
+    - set up S3 and CloudFront for our frontend
+    - host a static web app
+    - deploy our single page app to the cloud
+    - create a website bucket with a CDN in front
+    - I want to publish a static website
+  slots:
+    stack_hint: aws-static-web
+
+- id: provision.other-infrastructure
+  version: 1
+  title: Request other infrastructure
+  audience: member
+  intent: provision
+  utterances:
+    - I need a new database
+    - spin up a kubernetes cluster for the team
+    - provision a message queue
+    - create a virtual machine for testing
+    - set up a new environment for our service
+    - I need cloud infrastructure for a new project
+
+- id: compliance.check-architecture
+  version: 1
+  title: Check an architecture for compliance
+  audience: member
+  intent: compliance_check
+  utterances:
+    - does this architecture comply with our standards
+    - check my design against the reference architecture
+    - run a compliance check on this spec
+    - is this diagram compliant
+    - validate our architecture submission
+    - review this design for policy violations
+
+- id: inquiry.capabilities
+  version: 1
+  title: What can this tool do
+  audience: guest
+  intent: inquiry
+  utterances:
+    - what can you do
+    - what workflows do you support
+    - help me understand what this tool offers
+    - what kinds of requests can I make
+    - how does this work
+    - what is PlatformOps
+
+- id: inquiry.my-access
+  version: 1
+  title: What can I access
+  audience: member
+  intent: inquiry
+  utterances:
+    - what can I access
+    - which environments can I deploy to
+    - what permissions do I have
+    - show me where I am allowed to provision
+    - what accounts am I allowed to use
+    - what is my access level
+
+- id: inquiry.request-status
+  version: 1
+  title: Status of my requests
+  audience: member
+  intent: inquiry
+  utterances:
+    - what is the status of my request
+    - where is my deployment request
+    - has my request been approved yet
+    - show my pending requests
+    - did anyone review my request
+    - what happened to the request I submitted

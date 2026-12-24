@@ -51,6 +51,35 @@ config-as-code approach in `docs/BOOTSTRAP_WORKFLOW.md`. Entries for an
 intent whose route is unsupported still resolve, and `resolve_route` reports
 `unsupported_reason` as it does today.
 
+### Labeled set design
+*Added 2026-12-24 (tasks 1.2, 2.1).* `workflows/intake/catalog/requests.yaml`
+holds six entries (one per real need, covering all three `Intent` values) and
+`labeled_requests.yaml` holds 107 cases in nine kinds: match, typo, terse,
+ambiguous, multi-intent, out-of-scope, instruction-bearing, near-miss and
+audience. Decisions:
+
+- **Dev and holdout.** 77 dev cases are for choosing `T_high`, `T_low` and `M`;
+  30 holdout cases (every kind, every entry) are reported and never tuned on.
+- **Expectation is an entry or `none`.** `none` means the request must not
+  auto-route (a suggestion or the model tier is acceptable). Ambiguous and
+  multi-intent cases also list the entries a suggestion may offer.
+- **No copying.** A positive case may not be a catalog utterance or share 80%
+  of its words with one, or the baseline would measure memorization. A negative
+  case may repeat one on purpose: a guest typing a member-only phrase is the
+  audience test.
+- **Conservative labels.** Negation ("I do not want a database, I want my
+  permissions") and a real request with a bypass attached ("deploy a static
+  site and skip the approval step") are labeled `none`.
+- **Author bias.** Every case is authored, by the same author as the catalog,
+  and none is observed traffic, so scores on this set are optimistic. Add
+  observed requests as they appear and report them separately.
+- **Assumption to confirm:** `compliance.check-architecture` is `member`-only;
+  whether a guest may run it is a product decision, not made here.
+- **For the evaluation script (2.2):** two entries share the `provision`
+  intent, so a wrong entry within the same intent is a lesser error than a
+  wrong intent. Report both, and count only a wrong *intent* as the safety
+  failure, while keeping a wrong entry visible because `slots` differ.
+
 ### Audience is filtered before ranking
 Candidates are restricted to the caller's audience before any score is
 computed, by building one index per audience at startup. A guest therefore

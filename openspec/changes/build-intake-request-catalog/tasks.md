@@ -1,12 +1,12 @@
 ## 1. Catalog contract
 
 - [x] 1.1 Add `workflows/intake/request_catalog.py`: entry schema, loader and validation (unique IDs, >=3 utterances, current `Intent`, audience, authority-key rejection); verify each rejection case fails startup. — evidence: `tests/workflows/intake/test_request_catalog.py::test_authority_bearing_entry_field_is_rejected_and_named`, `::test_unknown_intent_is_rejected`, `::test_near_duplicate_utterances_do_not_count_as_three`, `::test_duplicate_ids_are_rejected_and_named`, `::test_slot_key_outside_the_allow_list_is_rejected_and_named`, `::test_empty_catalog_is_rejected` (46 tests; four mutations of the validators each fail tests)
-- [ ] 1.2 Add the initial catalog file for the three existing intents; verify every entry loads and each maps to a current `Intent`.
+- [x] 1.2 Add the initial catalog file for the three existing intents; verify every entry loads and each maps to a current `Intent`. — evidence: `tests/workflows/intake/test_labeled_requests.py::test_catalog_covers_all_three_current_intents`, `::test_catalog_has_both_audiences` (the real `requests.yaml` loads through the task 1.1 loader at import)
 - [ ] 1.3 Build one index per audience; verify a guest query never scores or returns a member-only entry.
 
 ## 2. Evaluation harness and baseline
 
-- [ ] 2.1 Add the labeled request set (matches, ambiguous, out-of-scope, misspelled, multi-intent, instruction-bearing, guest vs member).
+- [x] 2.1 Add the labeled request set (matches, ambiguous, out-of-scope, misspelled, multi-intent, instruction-bearing, guest vs member). — evidence: `tests/workflows/intake/test_labeled_requests.py::test_every_kind_has_enough_cases`, `::test_every_kind_appears_in_the_holdout`, `::test_every_entry_has_positive_cases_in_both_splits`, `::test_a_case_that_copies_a_catalog_utterance_is_rejected` (107 cases; four loader mutations each fail tests)
 - [ ] 2.2 Add an evaluation script reporting accuracy, wrong-auto-route count and fall-through rate per matcher and band.
 - [ ] 2.3 Implement `RequestMatcher` and the stdlib `KeywordMatcher`; record the baseline report.
 
