@@ -69,3 +69,37 @@ the model reviewed procedural guidance (skills) without giving it authority.
   `/provision` command.
 - How the UI offers a context switch when the user asks for another
   environment.
+
+## Amended 2026-12-24: entry point and sub-flows
+The capability picker is specified in `build-capability-picker`. This
+conversation starts when a run carries a valid `capabilityId` for provisioning,
+or when the existing intake resolves the `provision` route from free text. The
+"capability dropdown" listed as out of scope above refers to that change.
+
+**Provisioning owns its sub-flows.** Questions that arise during a provisioning
+request, such as security, compliance and data protection, are answered inside
+the same conversation by **sub-flows** called with a snapshot of the draft, not
+by switching to another capability. A switch would lose the draft the answer
+depends on. The sub-flows are bounded, typed and read-only: they return
+findings with citations, open questions and candidate patches, and they never
+approve, apply or change the draft directly. Compliance is deterministic code
+and acts as a gate at preflight; security and data protection are advisory.
+A different flow selected in the picker starts a new conversation.
+
+## Amended 2026-12-24 (later): a smaller set
+*Replaces the four-sub-flow list in the amendment above; that text is kept.*
+Not every concern needs its own agent, and each one adds a model call,
+latency, an injection surface and a larger test matrix. The set is now:
+- **One provisioning agent** with tools for the draft, the form questions and
+  preflight.
+- **`check_compliance`**: deterministic code over the draft, a gate that blocks
+  preflight. It is a tool, not an agent, and uses no model.
+- **`lookup_access`**: read-only answers about the actor's own access and
+  requests from existing projections. A tool, not an agent.
+- **One reviewer sub-agent**, read-only, in its own context. It takes a draft
+  snapshot and a skill name (security and data protection first) and returns
+  validated findings with citations. This is the one place an independent
+  second look earns a model call.
+A further split is made only when a test or a real conversation shows a
+concrete reason: different authority or tools, a need for independence, a large
+or unrelated context, a different model or cost, or reuse across flows.

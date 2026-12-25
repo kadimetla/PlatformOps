@@ -143,3 +143,93 @@ tried against a real model.
 - A model composing units or proposing resources.
 - The capability dropdown and intake matching.
 - Anything that lets the conversation set scope, bindings, policy or approval.
+
+## Amended 2026-12-24: sub-flows owned by provisioning
+*Added before any code. The original text above is unchanged.*
+*Superseded the same day by "a smaller set" at the end of this file: the four sub-flows below become two tools and one reviewer. The table is kept for the reasoning.*
+
+Provisioning is one flow with one thread and one draft. Concerns that cut
+across it are **sub-flows** the flow calls through a read-only `consult` tool.
+This replaces the idea of switching to a separate capability for a security or
+compliance question, which would not see the draft.
+
+| Sub-flow | Kind | Input | Output | Authority |
+|---|---|---|---|---|
+| `security_review` | Model-assisted, uses the reviewed `security-review-checklist` skill | Draft snapshot, optional question | Findings with citations | Advice only |
+| `data_protection` | Model-assisted, cited | Draft snapshot, optional question | Findings with citations, open questions, candidate patch | Advice plus a candidate patch validated like any edit |
+| `compliance` | **Deterministic code** | Draft snapshot | Pass or fail with rule IDs | **A gate**: a failure blocks preflight |
+| `access_status` | Read-only answers | Question | Answer from existing projections | None |
+
+Rules that make a sub-flow safe:
+- **Typed in, typed out.** It receives the draft snapshot and the question, not
+  the transcript. Its output is a schema-validated result that the main flow
+  treats as data, never as instructions.
+- **No mutation, no scripts, bounded.** It has no mutating tool, runs no
+  script, and has a step and token budget.
+- **Candidate patches go through the same validation** as a user edit and can
+  change nothing directly.
+- **Citations or silence.** An advisory sub-flow may cite only curated sources
+  and says so when there are none. `build-operations-knowledge-retrieval` is
+  the intended source and is not built yet, so early guidance is limited to the
+  reviewed skills.
+- **Recorded.** Each call records the sub-flow name and version, an input digest
+  and an output digest, so a plan traces back to what advised it.
+- **Advice is labeled.** Cards say "advice, not authorization". Only the
+  deterministic gates and the reviewer approve.
+
+Implementation shape: each sub-flow is a LangGraph subgraph with its own typed
+state, called from the main flow. Independent sub-flows could run in parallel.
+**Not verified:** how interrupts behave inside a subgraph in this repo's
+LangGraph version, whether a durable checkpointer is needed (the Postgres
+checkpointer is not installed), whether `spec/check_compliance.py` can evaluate
+a provision draft (it takes an architecture spec today), and the cost and latency
+of several model-backed calls per turn. Risks added: the main flow growing into
+a catch-all (keep its job to gathering inputs, calling sub-flows and showing
+cards), injection through sub-flow output (schema validation), and cost (call
+on demand or at preflight).
+
+## Amended 2026-12-24 (later): a smaller set
+*Added before any code.* The four sub-flows above over-count. A separate agent
+is justified only by a real reason; most of these concerns are a tool or a skill.
+
+| Reason to split into a sub-agent | Applies here? |
+|---|---|
+| It needs different authority or tools than the main agent | Only the reviewer: it must never hold mutating tools |
+| Independence from the agent that helped write the draft matters | Yes, for review |
+| Its context is large or unrelated | Not yet; architecture documents later |
+| It needs a different model or cost profile | Not decided |
+| It is reused across flows | Yes, the reviewer |
+
+| Concern | What it is | Built as |
+|---|---|---|
+| Compliance | Deterministic rules over the draft | Code, exposed as the `check_compliance` tool and run at preflight as a gate |
+| Access and status | Read-only lookups of the actor's grants and requests | The `lookup_access` tool over existing projections |
+| Security review | Judging the draft against reviewed guidance | The reviewer, skill `security-review-checklist` |
+| Data protection | The same judgment with other guidance, and sometimes one question | The reviewer, another skill |
+| Architecture review | A different input (an architecture spec) | A separate flow later; it may reuse the reviewer with its own skill |
+
+The provisioning agent's tools are `update_draft`, `ask_user`,
+`request_preflight`, `check_compliance`, `lookup_access` and
+`consult_reviewer(skill, question)`. The reviewer takes a draft snapshot and a
+question, runs in its own model context with no mutating tool, no script
+execution and a step and token budget, and returns a schema-validated result of
+findings with citations, open questions and an optional candidate patch. The
+main agent treats that result as data. Candidate patches go through the same
+validation as a user edit. Advice is labeled "advice, not authorization", and
+with no curated source the reviewer says so.
+
+**A typed message is a turn.** While a question is pending, a typed message in
+the conversation goes to the provisioning agent and leaves the question
+pending and answerable. Only a repeated answer to the same question is refused.
+This reverses a rule added to `harness/ops_agent.py` on 2026-12-24, which
+refuses any new message while a question is pending and would block a consult.
+
+**How to decide the next split.** Write the golden conversations first and add
+a sub-agent only when one shows a concrete problem: the main prompt or tool
+list becoming unwieldy, a tool that needs different authority, a context that
+grows too large, or a review that is not independent enough. Record the reason
+in the design when it happens.
+
+The reviewer is a plain model call and not a subgraph unless a test shows a
+need, which avoids relying on interrupt behavior inside a subgraph that has not
+been checked in this repo's LangGraph version.

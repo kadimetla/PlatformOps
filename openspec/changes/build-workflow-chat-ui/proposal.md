@@ -55,3 +55,33 @@ belongs to.
 | A second person reviews and approves; the requester cannot approve their own | Review loop (M2) |
 | Architecture review findings with citations, non-mutating | Breadth (M4) |
 
+## Amended 2026-12-24: capability picker
+*The text above is kept as written. This section records the decision that
+chat starts from a choice of what to work on; where it conflicts with the text
+above, this section wins.*
+
+- The composer gains a **capability picker**: a dropdown beside the text box,
+  grouped by category, each item with a short description and a status. A person
+  chooses what to work on and then chats. Free text with nothing chosen still
+  works through the existing intake. The list and the selection are specified
+  in `build-capability-picker`; this change owns how they are shown.
+- **One conversation, one flow.** A conversation is bound to the flow chosen
+  first. Security, compliance and data-protection questions are answered by
+  sub-flows inside it (`build-guided-provision-conversation`) and shown as
+  cited advice or as a gate result, labeled as such. Choosing a different flow
+  offers a new conversation and leaves the current one unchanged.
+- **Intake, as referenced above:** `build-intake-request-catalog` is parked.
+  "Offered choices" and "suggest band" now mean the existing clarification that
+  offers the three intents, rendered through the same selector surface. The
+  rule that no score or diagnostic is ever shown is unchanged.
+- **Mocks:** `mockup/flows.html` now has ten scenarios. Added: pick then chat,
+  a security, compliance and data-protection question mid-provisioning, and a
+  guest sees only public capabilities. Existing notes that described the matcher were corrected.
+- **Spec and tasks:** requirements 14 to 16 and tasks 1.6, 3.7 and 3.8 are new;
+  tasks 3.5 and 5.4 carry amendment notes.
+
+| Scenario | Slice |
+|---|---|
+| Pick what to work on, then chat (selector for the environment, a form for the missing field, honest "no authorized target") | First slice |
+| A security, compliance and data-protection question mid-provisioning is answered by sub-flows without losing the pending question | First slice |
+| A guest sees only public capabilities | First slice |

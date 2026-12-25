@@ -28,8 +28,8 @@ unless the dependency table says otherwise.
 | # | Milestone | Changes | Exit demo |
 |---|---|---|---|
 | **M0** | Gateway runs | `compose-browser-gateway-app` (includes the key-provider interface) | Real magic-link login, cookie, and an authenticated `/runs` against PostgreSQL, started with `uvicorn --factory` |
-| **M1** | Usable chat | `build-chat-workflow-context`, `deliver-browser-chat-foundation`, `build-chat-conversations`, `build-context-and-settings`, `build-workflow-chat-ui` | Sign in, chat, switch context, resume a conversation, in the new shell ([stack decision](WORKFLOW_CHAT_UI_STACK.md)) |
-| **M2** | Review loop | `define-request-bundle-and-approval-receipt`, `build-reviewer-inbox`, `build-work-items`, `build-provision-flow` (tail), `build-onboarding-administrator-wizard`, `remediate-control-plane-review` (tail) | A request reaches a second person, who approves it; a signed receipt is verified before any executor would run |
+| **M1** | Usable chat | `build-chat-workflow-context`, `deliver-browser-chat-foundation`, `build-chat-conversations`, `build-context-and-settings`, `build-capability-picker`, `build-workflow-chat-ui` | Sign in, pick what to work on, chat, switch context, resume a conversation, in the new shell ([stack decision](WORKFLOW_CHAT_UI_STACK.md)) |
+| **M2** | Review loop | `define-request-bundle-and-approval-receipt`, `build-reviewer-inbox`, `build-work-items`, `build-provision-flow` (tail), `build-guided-provision-conversation`, `build-onboarding-administrator-wizard`, `remediate-control-plane-review` (tail) | A request reaches a second person, who approves it; a signed receipt is verified before any executor would run |
 | **M3** | Local to org | `build-local-store`, `build-org-connector`, `define-org-deployment-topology` | A local tool submits a bundle to the org gateway offline-first and shows a verified receipt |
 | **M4** | Breadth | `build-intake-request-catalog` *(parked 2026-12-24; chat starts from a capability dropdown instead)*, `build-operations-knowledge-retrieval` | Advice carries citations; common-request routing without a model call is parked |
 
@@ -52,6 +52,8 @@ dependencies are left out.
 | `build-chat-workflow-context` 3.6-3.8 | `compose-browser-gateway-app` 3.2 | Browser login bridge calls the confirmation routes |
 | `build-chat-conversations`, `build-context-and-settings` | `build-chat-workflow-context` | Both build on its workflow-run and context metadata |
 | `build-workflow-chat-ui` | M0; conversations and context for the full shell | Shell can start with those parts stubbed; Work navigation needs `build-work-items` |
+| `build-capability-picker` | `build-chat-workflow-context`; the dropdown needs the `build-workflow-chat-ui` shell | Server list, selection and the conversation state store can be built and tested first |
+| `build-guided-provision-conversation` | `build-capability-picker`; `build-provision-flow` 3.5 and 3.6 for post-seal corrections; `compose-browser-gateway-app` and `unify-resource-scope-model` before any browser user has a target | Entry point, revision flow, login and grants |
 | `build-work-items` | `build-reviewer-inbox` | Work items generalize the inbox; see overlaps below |
 | `define-request-bundle-and-approval-receipt` | `build-provision-flow` sealed plans (built) | Bundle wraps the sealed plan and its digests |
 | `build-local-store` | Bundle schema from the bundle change | Stores bundles and the outbox |
@@ -118,11 +120,13 @@ Not started as of this document.
 | `deliver-browser-chat-foundation` | 0/13 | M1 |
 | `build-chat-conversations` | 0/7 | M1 |
 | `build-context-and-settings` | 0/11 | M1 |
-| `build-workflow-chat-ui` | 0/14 | M1 |
+| `build-capability-picker` | 2/20 | M1 |
+| `build-workflow-chat-ui` | 1/28 | M1 |
 | `define-request-bundle-and-approval-receipt` | 0/13 | M2 |
 | `build-reviewer-inbox` | 0/7 | M2 |
 | `build-work-items` | 0/11 | M2 |
 | `build-provision-flow` | 11/13 (3.5, 3.6 open) | M2 tail |
+| `build-guided-provision-conversation` | 0/34 | M2 |
 | `build-onboarding-administrator-wizard` | 3/7 | M2 |
 | `remediate-control-plane-review` | 16/17 (2.6 open) | M2 tail |
 | `unify-resource-scope-model` | 0/9 | M2 (before the bundle change) |
