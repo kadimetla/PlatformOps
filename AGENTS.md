@@ -33,6 +33,15 @@ earlier code — not something to cherry-pick wholesale. Its own document
 map (`docs/HARNESS_DESIGN.md` on that branch) is the index if specific
 design reasoning needs consulting.
 
+**Direction under review (2026-12-24, brainstorming).** One LLM-driven ops
+agent owns the conversation and calls sub-agents as tools; compliance and
+access lookups are deterministic code tools, and one read-only reviewer covers
+security and data-protection advice. The lightweight `gateway/` stays the
+trusted boundary: agentgateway was evaluated and not adopted now. The
+capability picker and the intake matcher are parked or under review. This is a
+direction, not yet an OpenSpec change; the record, with what is built versus
+designed, is `docs/OPS_AGENT_DIRECTION.md`.
+
 ## Architecture principles (hard rules)
 - Deterministic checks (`spec/check_compliance.py`) stay deterministic
   — do not replace a code-level check with an LLM judgment call.
@@ -65,7 +74,8 @@ design reasoning needs consulting.
   sessions, and PostgreSQL adapters with in-memory fakes. Add only as an
   actual workflow needs it, not preemptively. *Corrected 2026-12-20.*
 - `harness/`, `interaction/`, `transports/` — the runtime object every
-  transport calls (`harness/core.py`), AG-UI/A2UI rendering, and the
+  transport calls (`harness/core.py`, a thin facade over `harness/ops_agent.py`,
+  which routes a conversation to a sub-agent; *added 2026-12-24*), AG-UI/A2UI rendering, and the
   CLI/HTTP/remote-TUI transports. `frontend/` is the Vite/React browser
   app (see `frontend/README.md`); `deploy/` holds local Postgres and
   Authentik compose files.
@@ -74,7 +84,8 @@ design reasoning needs consulting.
   holds archived capability specs. See "OpenSpec delivery loop" below and
   `docs/ROADMAP.md`.
 - `mcp_server/` — connection configs for third-party MCP servers (AWS
-  IaC, CCAPI, Terraform). Imports `StdioServerParameters` from
+  IaC, CCAPI, Terraform). *2026-12-24: no non-test Python module imports it
+  yet.* Imports `StdioServerParameters` from
   `google.adk.tools.mcp_tool.mcp_toolset`; migration to
   `langchain-mcp-adapters` pending.
 - `skills/` — Agent Skills (`SKILL.md` per folder). `allowed-tools`
@@ -180,7 +191,8 @@ unrelated bug — even if it's tempting and even if it's clearly better.
 Flag it separately instead.
 
 ## Testing strategy
-- Run `uv run pytest -q` (2026-12-20: 345 passed, 17 skipped). Add real
+- Run `uv run pytest -q` (2026-12-20: 345 passed, 17 skipped; *corrected
+  2026-12-24: 503 passed, 17 skipped*). Add real
   tests as `workflows/`/`gateway/` code lands: scripted fake chat models
   for LangGraph node tests, in-memory fakes for stores, no real model
   credentials. PostgreSQL tests skip without `PLATFORMOPS_DATABASE_URL`

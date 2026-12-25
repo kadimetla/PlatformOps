@@ -6,6 +6,13 @@ with the commands under "Refreshing this document". Supersedes
 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for delivery order and
 status; that note keeps the vocabulary and security boundaries.
 
+*Direction note 2026-12-24:* the delivery plan below predates a decision to
+build one LLM-driven ops agent with sub-agents (see
+[OPS_AGENT_DIRECTION.md](OPS_AGENT_DIRECTION.md)). `build-capability-picker`,
+`build-guided-provision-conversation` and the picker in `build-workflow-chat-ui`
+are under review, and a `build-ops-agent` change has not been written. The
+rows below are unchanged until it is.
+
 ## Real vs. designed
 | Area | State on `main` |
 |---|---|
@@ -13,11 +20,12 @@ status; that note keeps the vocabulary and security boundaries.
 | Provision preflight and sealed plans | Built (non-mutating); execution not built |
 | Gateway serving a real login (factory, actor store, confirmation routes, email delivery) | Designed only: `compose-browser-gateway-app` 3/22 |
 | Chat shell, conversations, context, Work, reviewer inbox | Designed only; 0 tasks done |
+| Ops agent | Deterministic router built (`harness/ops_agent.py`); LLM supervisor, sub-agents, reviewer and the state store designed only |
 | Request bundle, approval receipt, local store, org connector, deployment topology | Designed only (proposed 2026-12-20) |
 | Intake request catalog, operations knowledge retrieval | Designed only |
 | Live cloud execution | Not built, deliberately last |
 
-Tests: `uv run pytest -q` -> 345 passed, 17 skipped (skips are database tests
+Tests: `uv run pytest -q` -> 503 passed, 17 skipped (2026-12-24; 345 on 2026-12-20) (skips are database tests
 without `PLATFORMOPS_DATABASE_URL`).
 
 ## Milestones
@@ -28,8 +36,8 @@ unless the dependency table says otherwise.
 | # | Milestone | Changes | Exit demo |
 |---|---|---|---|
 | **M0** | Gateway runs | `compose-browser-gateway-app` (includes the key-provider interface) | Real magic-link login, cookie, and an authenticated `/runs` against PostgreSQL, started with `uvicorn --factory` |
-| **M1** | Usable chat | `build-chat-workflow-context`, `deliver-browser-chat-foundation`, `build-chat-conversations`, `build-context-and-settings`, `build-capability-picker`, `build-workflow-chat-ui` | Sign in, pick what to work on, chat, switch context, resume a conversation, in the new shell ([stack decision](WORKFLOW_CHAT_UI_STACK.md)) |
-| **M2** | Review loop | `define-request-bundle-and-approval-receipt`, `build-reviewer-inbox`, `build-work-items`, `build-provision-flow` (tail), `build-guided-provision-conversation`, `build-onboarding-administrator-wizard`, `remediate-control-plane-review` (tail) | A request reaches a second person, who approves it; a signed receipt is verified before any executor would run |
+| **M1** | Usable chat | `build-chat-workflow-context`, `deliver-browser-chat-foundation`, `build-chat-conversations`, `build-context-and-settings`, `build-capability-picker` *(under review)*, `build-workflow-chat-ui` | Sign in, pick what to work on, chat, switch context, resume a conversation, in the new shell ([stack decision](WORKFLOW_CHAT_UI_STACK.md)) |
+| **M2** | Review loop | `define-request-bundle-and-approval-receipt`, `build-reviewer-inbox`, `build-work-items`, `build-provision-flow` (tail), `build-guided-provision-conversation` *(under review)*, `build-onboarding-administrator-wizard`, `remediate-control-plane-review` (tail) | A request reaches a second person, who approves it; a signed receipt is verified before any executor would run |
 | **M3** | Local to org | `build-local-store`, `build-org-connector`, `define-org-deployment-topology` | A local tool submits a bundle to the org gateway offline-first and shows a verified receipt |
 | **M4** | Breadth | `build-intake-request-catalog` *(parked 2026-12-24; chat starts from a capability dropdown instead)*, `build-operations-knowledge-retrieval` | Advice carries citations; common-request routing without a model call is parked |
 
