@@ -56,6 +56,22 @@ class ToolRegistry:
             for t in self._tools.values()
         ]
 
+    def model_tools(self) -> list[dict[str, Any]]:
+        """The tools in the OpenAI-style function format that `bind_tools`
+        accepts. Built from the registry so the model is shown exactly what
+        can be called, and nothing else."""
+        return [
+            {
+                "type": "function",
+                "function": {
+                    "name": t.name,
+                    "description": t.description,
+                    "parameters": t.input_model.model_json_schema(),
+                },
+            }
+            for t in self._tools.values()
+        ]
+
     async def call(self, name: str, arguments: Any) -> BaseModel:
         tool = self._tools.get(name)
         if tool is None:
