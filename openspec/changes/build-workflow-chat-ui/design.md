@@ -24,6 +24,13 @@ opens only for a selected workflow card or safe context details. `Work` is the
 durable operational view; chat is the place to begin, discuss, and resume
 workflow work.
 
+*(added 2026-12-24)* The composer carries a capability picker beside the
+text box. A person chooses what to work on and then chats; the list is
+projected by the server for the viewer (`build-capability-picker`). A
+conversation stays on one flow; questions that arise during the work are
+answered inside it by that flow's sub-flows, and choosing a different flow
+offers a new conversation.
+
 ## Workflow surface contract
 
 The frontend renders only allow-listed server event types:
@@ -102,7 +109,7 @@ workflow choices only; it shows neither Work queues nor an authorized context.
   environment selector, and a review card whose "Send for review" does not
   approve anything. Open it directly in a browser; no build step.
 - [`mockup/flows.html`](mockup/flows.html) (added 2026-12-23): scenario player.
-  Seven flows with the AG-UI events that drive each step and the requirements
+  Ten flows (seven when added; pick-then-chat, consulting sub-flows mid-provisioning and the guest picker were added 2026-12-24) with the AG-UI events that drive each step and the requirements
   each one exercises, tagged by slice (S1 first slice, S2 waits on grants, M2
   review loop, M4 breadth). Desktop/tablet/mobile toggle. Open it directly in a
   browser; no build step. Scores and diagnostics shown beside the app are

@@ -75,3 +75,57 @@ The system SHALL record each tool call, accepted and rejected patch, validation 
 #### Scenario: Audit record after a run
 - **WHEN** a run finishes
 - **THEN** the record lists its tool calls, validation outcomes and loaded skills, and holds no credential or grant
+
+### Requirement: Cross-cutting questions are answered inside the same conversation
+The system SHALL answer security, compliance, data-protection and access questions raised during provisioning through the provisioning agent's tools or its reviewer, with the current draft, inside the same conversation. It SHALL leave a pending question pending and answerable, and SHALL treat a typed message as a turn while a question is pending.
+
+#### Scenario: Security question mid-request
+- **WHEN** a user asks whether the draft is secure while a hostname question is pending
+- **THEN** the reviewer answers from the draft snapshot and the hostname question stays pending and answerable
+
+#### Scenario: Repeated answer
+- **WHEN** the same answer to a pending question is submitted twice
+- **THEN** the second is refused as already answered and the state advances once
+
+### Requirement: Compliance is a deterministic gate
+The system SHALL evaluate compliance with code against the draft through a read-only tool, SHALL show failures with their rule IDs on the plan card, SHALL block preflight while a required check fails, and SHALL NOT let a model judgment pass or fail a check.
+
+#### Scenario: Required check fails
+- **WHEN** a compliance rule fails for the draft
+- **THEN** preflight is blocked, the rule ID is shown, and no model output can clear it
+
+### Requirement: Access and status lookups are read-only and own-scope
+The system SHALL answer access and status questions from existing projections through a read-only tool, SHALL return only the asking actor's own grants and requests, and SHALL NOT disclose another actor's access or an unauthorized target's existence.
+
+#### Scenario: Asking about access
+- **WHEN** a user asks what they can access
+- **THEN** only their own grants are listed and no other actor's access appears
+
+### Requirement: The reviewer is independent, read-only and typed
+The system SHALL run the reviewer in its own context with only the draft snapshot, a skill name and the question, SHALL give it no mutating tool, no script execution and a step and token budget, and SHALL accept only a schema-validated result of findings, open questions and an optional candidate patch.
+
+#### Scenario: Output tries to instruct
+- **WHEN** a reviewer result contains text that asks the conversation to approve or apply
+- **THEN** it is treated as data, shown as a finding, and changes nothing
+
+#### Scenario: Budget exceeded
+- **WHEN** the reviewer reaches its step or token cap
+- **THEN** it stops with a clear message and the draft is unchanged
+
+### Requirement: Advice is cited, labeled, and never approval
+The system SHALL cite a curated source for each advisory finding or state that none exists, SHALL label advisory results as advice and not authorization, and SHALL apply a candidate patch only through the same validation as a user edit.
+
+#### Scenario: No curated source
+- **WHEN** the reviewer has no source for a question
+- **THEN** it says so and makes no claim of policy
+
+#### Scenario: Candidate patch
+- **WHEN** the reviewer proposes a patch
+- **THEN** the patch is validated like a user edit and is applied only if valid
+
+### Requirement: Consult calls are recorded
+The system SHALL record each tool call and each reviewer call with its name, the skill and version for a review, an input digest and an output digest with the conversation, and SHALL NOT record secrets or credentials.
+
+#### Scenario: Plan traced to advice
+- **WHEN** a plan is sealed after a consult
+- **THEN** the record lists the consults with their digests

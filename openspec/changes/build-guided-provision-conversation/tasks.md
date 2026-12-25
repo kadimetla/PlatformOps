@@ -44,6 +44,18 @@
 - [ ] 7.3 Add a dated note to `docs/` and an entry in `docs/HARNESS_DESIGN.md`; state what is real and what is designed only.
 - [ ] 7.4 Real-model trial of the golden conversations, with and without the skill. Needs credentials and the user's decision; do not tick without a report.
 
+## 9. Consults: two tools and one reviewer *(added 2026-12-24, revised the same day to a smaller set)*
+
+- [ ] 9.1 Change `harness/ops_agent.py` so a typed message in a bound conversation is a turn even while a question is pending, and only a repeated answer is refused; add the failing test first (a security question while a hostname question is pending leaves the question answerable) and update `test_a_new_message_while_a_question_is_pending_is_refused` to the new rule.
+- [ ] 9.2 Add the `check_compliance` tool as deterministic code over the draft, blocking preflight with rule IDs; decide first whether `spec/check_compliance.py` can evaluate a draft or needs a mapping; verify a failing rule blocks preflight and no model output can clear it.
+- [ ] 9.3 Add the `lookup_access` tool over existing projections; verify it returns only the asking actor's own grants and requests and discloses nothing about another actor or an unauthorized target.
+- [ ] 9.4 Add the reviewer interface `consult_reviewer(skill, question)` (draft snapshot in; validated findings, open questions and optional candidate patch out) in its own model context with no mutating tool, no script execution and step and token budgets; verify a result that tries to instruct is shown as a finding and obeyed by nothing, and that a capped run stops with the draft unchanged.
+- [ ] 9.5 Add the security skill for the reviewer from the reviewed `security-review-checklist`; verify its output is labeled advice and carries citations.
+- [ ] 9.6 Add the data-protection skill with citations or an explicit "no source"; verify a candidate patch is validated like a user edit and an invalid one is rejected.
+- [ ] 9.7 Record each tool call and reviewer call (name, skill and version, input and output digests); verify a sealed plan lists the consults and the record holds no secrets.
+- [ ] 9.8 Add a golden conversation: a security question asked while a field question is pending is answered from the draft snapshot and leaves the field question pending.
+- [ ] 9.9 Keep the reviewer a plain model call; check interrupt behavior inside a LangGraph subgraph only if a test shows a subgraph is needed, and record the result in the design.
+
 ## 8. Deferred (not in this change)
 
 - A model composing units from a registry, which would amend `build-provision-flow`.

@@ -16,6 +16,7 @@ original sections below are unchanged.
 - [ ] 1.3 Add accessible loading, error, empty, and disconnected states.
 - [ ] 1.4 *(added 2026-12-23)* Add distinct disconnected and session-expired states that keep the draft; verify the pending interrupt is re-read from the server after re-authentication.
 - [ ] 1.5 *(added 2026-12-23)* Verify keyboard operation, focus return, announced status changes, tablet icon rail, and mobile drawer with a pinned composer.
+- [ ] 1.6 *(added 2026-12-24)* Add the capability picker to the composer (grouped list, descriptions, statuses, planned items unselectable, free text still allowed) from the server projection in `build-capability-picker`; verify a guest list shows only returned items with no placeholders and that the picker is keyboard-operable with the current choice announced.
 
 ## 2. Conversations and contexts
 
@@ -30,8 +31,10 @@ original sections below are unchanged.
 - [ ] 3.2 Implement guest/login return-to-conversation without exposing browser credentials.
 - [ ] 3.3 Add workflow progress/context side panel and safe failure recovery.
 - [ ] 3.4 *(added 2026-12-23)* Fail closed on unknown or malformed surfaces and unoffered actions, and render server text as plain text; verify with a hostile-markup fixture.
-- [ ] 3.5 *(added 2026-12-23)* Render intake routed and suggest-band outcomes through existing surfaces and submit only offered choice IDs; verify no score or diagnostic appears. Depends on `build-intake-request-catalog` 3.4 and 3.5.
+- [ ] 3.5 *(added 2026-12-23)* Render intake routed and suggest-band outcomes through existing surfaces and submit only offered choice IDs; verify no score or diagnostic appears. Depends on `build-intake-request-catalog` 3.4 and 3.5. *(amended 2026-12-24: that catalog is parked, so “suggest-band outcomes” means the existing clarification choices and the dependency no longer applies.)*
 - [ ] 3.6 *(added 2026-12-23)* Allow one active run per conversation and one answer per interrupt; verify a double click submits once.
+- [ ] 3.7 *(added 2026-12-24)* Keep a conversation on its first flow and offer a new conversation when a different flow is chosen; verify the current conversation and its pending question are unchanged and that a late click still answers the right question.
+- [ ] 3.8 *(added 2026-12-24)* Render sub-flow results as cited advice (labeled "advice, not authorization") or as a gate result with rule IDs on the plan card; verify no sub-flow result renders as an approve or apply control.
 
 ## 4. Work and architecture review
 
@@ -46,4 +49,4 @@ original sections below are unchanged.
 - [ ] 5.1 Add component and browser-flow tests for guest, authenticated, context, form, and review states.
 - [ ] 5.2 *(narrowed by 1.5, 3.4 and 5.4; kept for history)* Verify accessibility, responsive behavior, safe rendering, and AG-UI/A2UI event contracts.
 - [ ] 5.3 Run frontend build, focused tests, and `openspec validate build-workflow-chat-ui --strict`.
-- [ ] 5.4 *(added 2026-12-23)* Add one browser-flow test per scenario in `mockup/flows.html` that is buildable now (guest sign-in, clear route, suggest band, connection and session states, unknown surface, double submit), using a mock transport.
+- [ ] 5.4 *(added 2026-12-23)* Add one browser-flow test per scenario in `mockup/flows.html` that is buildable now (guest sign-in, clear route, suggest band, connection and session states, unknown surface, double submit), using a mock transport. *(amended 2026-12-24: the mock now has ten scenarios; add the pick-then-chat, consult-mid-provisioning and guest-picker flows, and read “suggest band” as the fallback clarification.)*
