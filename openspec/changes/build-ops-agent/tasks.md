@@ -1,6 +1,6 @@
 ## 1. Agent loop and registry
 
-- [ ] 1.1 Add the tool registry in code (name, description, typed input and output, authority class `read`, `advise`, `propose` or `request_approval`); verify an unregistered name is refused with no tool code run and that no class can apply, seal or execute.
+- [x] 1.1 Add the tool registry in code (name, description, typed input and output, authority class `read`, `advise`, `propose` or `request_approval`); verify an unregistered name is refused with no tool code run and that no class can apply, seal or execute. — evidence: `tests/harness/test_tool_registry.py::test_an_unregistered_name_is_refused_and_no_tool_code_runs`, `::test_no_authority_class_can_apply_seal_or_execute`, `::test_malformed_arguments_are_refused_and_no_tool_code_runs`, `::test_a_result_that_fails_its_schema_is_discarded`
 - [ ] 1.2 Add the bounded agent loop driven by a scripted fake model (text, tool calls, typed results, repeat); verify a scripted conversation reaches the expected final text and card without credentials.
 - [ ] 1.3 Add step, token and time budgets and a bounded retry count as settings; verify a run that hits a cap stops with a clear message and leaves the draft unchanged.
 - [ ] 1.4 Fail closed: verify a missing tool call, malformed arguments, an unregistered name and a model error each produce a clarifying question or a refusal, choose no default tool, and cause no side effect.
