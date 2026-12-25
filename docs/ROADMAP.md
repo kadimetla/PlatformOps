@@ -8,9 +8,9 @@ status; that note keeps the vocabulary and security boundaries.
 
 *Direction note 2026-12-24:* the delivery plan below predates a decision to
 build one LLM-driven ops agent with sub-agents (see
-[OPS_AGENT_DIRECTION.md](OPS_AGENT_DIRECTION.md)). `build-capability-picker`,
-`build-guided-provision-conversation` and the picker in `build-workflow-chat-ui`
-are under review. `build-ops-agent` (proposed 2026-12-24, 0/39) specifies the
+[OPS_AGENT_DIRECTION.md](OPS_AGENT_DIRECTION.md)). `build-capability-picker` is parked (2026-12-25),
+`build-guided-provision-conversation` is the provision sub-agent's spec, and the
+picker is removed from `build-workflow-chat-ui`. `build-ops-agent` (proposed 2026-12-24, 0/39) specifies the
 agent; the rows below are unchanged until the picker and guided conversation
 are parked or rewritten.
 
@@ -37,8 +37,8 @@ unless the dependency table says otherwise.
 | # | Milestone | Changes | Exit demo |
 |---|---|---|---|
 | **M0** | Gateway runs | `compose-browser-gateway-app` (includes the key-provider interface) | Real magic-link login, cookie, and an authenticated `/runs` against PostgreSQL, started with `uvicorn --factory` |
-| **M1** | Usable chat | `build-chat-workflow-context`, `deliver-browser-chat-foundation`, `build-chat-conversations`, `build-context-and-settings`, `build-capability-picker` *(under review)*, `build-workflow-chat-ui` | Sign in, pick what to work on, chat, switch context, resume a conversation, in the new shell ([stack decision](WORKFLOW_CHAT_UI_STACK.md)) |
-| **M2** | Review loop | `define-request-bundle-and-approval-receipt`, `build-reviewer-inbox`, `build-work-items`, `build-provision-flow` (tail), `build-guided-provision-conversation` *(under review)*, `build-onboarding-administrator-wizard`, `remediate-control-plane-review` (tail) | A request reaches a second person, who approves it; a signed receipt is verified before any executor would run |
+| **M1** | Usable chat | `build-chat-workflow-context`, `deliver-browser-chat-foundation`, `build-chat-conversations`, `build-context-and-settings`, `build-capability-picker` *(parked)*, `build-workflow-chat-ui` | Sign in, pick what to work on, chat, switch context, resume a conversation, in the new shell ([stack decision](WORKFLOW_CHAT_UI_STACK.md)) |
+| **M2** | Review loop | `define-request-bundle-and-approval-receipt`, `build-reviewer-inbox`, `build-work-items`, `build-provision-flow` (tail), `build-guided-provision-conversation` *(provision sub-agent)*, `build-onboarding-administrator-wizard`, `remediate-control-plane-review` (tail) | A request reaches a second person, who approves it; a signed receipt is verified before any executor would run |
 | **M3** | Local to org | `build-local-store`, `build-org-connector`, `define-org-deployment-topology` | A local tool submits a bundle to the org gateway offline-first and shows a verified receipt |
 | **M4** | Breadth | `build-intake-request-catalog` *(parked 2026-12-24; chat starts from a capability dropdown instead)*, `build-operations-knowledge-retrieval` | Advice carries citations; common-request routing without a model call is parked |
 
@@ -130,7 +130,7 @@ Not started as of this document.
 | `build-chat-conversations` | 0/7 | M1 |
 | `build-context-and-settings` | 0/11 | M1 |
 | `build-ops-agent` | 0/39 | M1 (proposed 2026-12-24; WebSocket transport added 2026-12-25) |
-| `build-capability-picker` | 2/20 | M1 |
+| `build-capability-picker` | 2/20 | parked 2026-12-25 |
 | `build-workflow-chat-ui` | 1/28 | M1 |
 | `define-request-bundle-and-approval-receipt` | 0/13 | M2 |
 | `build-reviewer-inbox` | 0/7 | M2 |

@@ -85,3 +85,21 @@ above, this section wins.*
 | Pick what to work on, then chat (selector for the environment, a form for the missing field, honest "no authorized target") | First slice |
 | A security, compliance and data-protection question mid-provisioning is answered by sub-flows without losing the pending question | First slice |
 | A guest sees only public capabilities | First slice |
+
+## Amended 2026-12-25: the picker is parked, the transport is WebSocket
+*The sections above are kept as written; this one wins where they conflict.*
+- **No picker for now.** A person describes the work in the composer and the
+  ops agent (`build-ops-agent`) routes it to a sub-agent or tool. The capability
+  picker requirement is removed from the spec and task 1.6 is parked;
+  `build-capability-picker` is parked. A starter or "what can you do" list may
+  return later if discoverability needs it.
+- **One thread, one ops agent.** The “stays on one flow” requirement is now “a
+  conversation is one thread with one ops agent”. Questions raised during the
+  work are answered inside it, and the user starts independent work with New
+  conversation. Sub-flow results are tool and sub-agent results, labeled as
+  advice or as a gate.
+- **Transport.** The browser connects over a WebSocket carrying AG-UI events
+  (`build-ops-agent` section 6). Task 0.3 builds a custom agent over `/ws`.
+  The HTTP stream stays for the CLI, the terminal client and tests.
+- **Mock.** `mockup/flows.html` still shows the picker in two scenarios; they
+  show a parked direction and are not updated here.

@@ -103,3 +103,18 @@ latency, an injection surface and a larger test matrix. The set is now:
 A further split is made only when a test or a real conversation shows a
 concrete reason: different authority or tools, a need for independence, a large
 or unrelated context, a different model or cost, or reuse across flows.
+
+## Amended 2026-12-25: this is the provision sub-agent's spec
+*Supersedes the entry-point wording in the 2026-12-24 amendments; their text is
+kept.* `build-ops-agent` now owns the conversation: one ops agent, one thread,
+one draft, one active run. The provisioning conversation specified here becomes
+a **sub-agent the ops agent calls**, not a capability reached through a picker,
+and the ops agent routes to it from the user's request, so "a run that carries
+a valid `capabilityId`" no longer describes the entry. What stays unchanged:
+the typed draft, validated patches, completeness by code with form cards,
+preflight, sealing and corrections, skills per stage, and the two tools and one
+reviewer from the smaller set. `check_compliance` and `lookup_access` are
+registered in the ops agent's tool registry (`build-ops-agent` section 4), and
+the reviewer is a sub-agent with the same authority class (`advise`).
+Authority is unchanged: this sub-agent has `propose` only, and nothing here
+applies, seals or executes without the existing approval gate.

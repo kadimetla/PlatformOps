@@ -77,11 +77,11 @@ separate flow.
 - `harness/ops_agent.py`'s router and `harness/core.py`'s facade are replaced in
   steps, keeping `tests/harness/test_core.py` and `tests/transports/test_http.py`
   passing until each piece is retired deliberately.
-- Follow-up amendments, not made by this change: park
-  `build-capability-picker` after its state tasks move here; turn
-  `build-guided-provision-conversation` into the provision sub-agent's spec;
-  remove the picker requirement and task 1.6 from `build-workflow-chat-ui`;
-  update `docs/ROADMAP.md` and `AGENTS.md`.
+- Follow-up amendments, made 2026-12-25 on `docs/amend-for-ops-agent`:
+  `build-capability-picker` parked after its state tasks moved here;
+  `build-guided-provision-conversation` amended into the provision sub-agent's
+  spec; the picker requirement removed and task 1.6 parked in
+  `build-workflow-chat-ui`; `docs/ROADMAP.md` updated.
 - No change to authentication, approval, plan sealing or execution.
 - Depends on: `build-provision-flow` (built; post-seal revisions 3.5 and 3.6
   open); `compose-browser-gateway-app` for real browser login;

@@ -40,7 +40,7 @@ security and data-protection advice. The lightweight `gateway/` stays the
 trusted boundary: agentgateway was evaluated and not adopted now. The browser
 chat will use a WebSocket carrying AG-UI events (decided 2026-12-25); the HTTP
 stream stays for the CLI, the terminal client and tests. The
-capability picker and the intake matcher are parked or under review. This is a
+capability picker and the intake matcher are parked. This is a
 direction specified by the proposed change `build-ops-agent`; the record, with
 what is built versus designed, is `docs/OPS_AGENT_DIRECTION.md`.
 

@@ -42,3 +42,14 @@
 - The guided conversation and its sub-flows (`build-guided-provision-conversation`), more workflows behind `planned` items, per-organization catalogs, and localization.
 - The Postgres adapter for the state store, which follows `compose-browser-gateway-app`.
 - Parallel capability threads in one conversation, if a real need appears.
+
+## 8. Disposition *(added 2026-12-25: parked)*
+Nothing below is built unless noted; no task here is ticked beyond 3.2 and 3.3.
+- Sections 1, 2 and 5 (catalog, projection, shared list): not built, parked.
+- Task 3.1 (`capabilityId` parsing): partial and kept until `build-ops-agent`
+  7.1 removes it.
+- Tasks 3.2 and 3.3: done; evidence stays.
+- Tasks 4.1 to 4.7 (state store, state machine, one run, live re-check,
+  answer-once, expiry, bind to first flow): moved to `build-ops-agent`
+  sections 2 and 3, where they are not tied to a capability.
+- Section 6 (verification): superseded by `build-ops-agent` section 8.

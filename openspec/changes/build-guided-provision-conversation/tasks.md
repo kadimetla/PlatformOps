@@ -35,7 +35,7 @@
 
 ## 6. Entry and streaming
 
-- [ ] 6.1 Add the `harness/core.py` entry that runs the loop for the resolved `provision` route and streams its events (text, form cards, outcome) through the existing AG-UI path; verify the existing one-shot `/provision` path still passes its tests.
+- [ ] 6.1 Add the `harness/core.py` entry that runs the loop for the resolved `provision` route and streams its events (text, form cards, outcome) through the existing AG-UI path; verify the existing one-shot `/provision` path still passes its tests. *(amended 2026-12-25: the entry is the ops agent's call to this sub-agent, `build-ops-agent` 4.1; this task builds the sub-agent and its streaming, not a separate route.)*
 
 ## 7. Verification
 
@@ -46,7 +46,7 @@
 
 ## 9. Consults: two tools and one reviewer *(added 2026-12-24, revised the same day to a smaller set)*
 
-- [ ] 9.1 Change `harness/ops_agent.py` so a typed message in a bound conversation is a turn even while a question is pending, and only a repeated answer is refused; add the failing test first (a security question while a hostname question is pending leaves the question answerable) and update `test_a_new_message_while_a_question_is_pending_is_refused` to the new rule.
+- [ ] 9.1 Change `harness/ops_agent.py` so a typed message in a bound conversation is a turn even while a question is pending, and only a repeated answer is refused; add the failing test first (a security question while a hostname question is pending leaves the question answerable) and update `test_a_new_message_while_a_question_is_pending_is_refused` to the new rule. *(amended 2026-12-25: owned by `build-ops-agent` 2.6; do it there and tick this one with the same test as evidence.)*
 - [ ] 9.2 Add the `check_compliance` tool as deterministic code over the draft, blocking preflight with rule IDs; decide first whether `spec/check_compliance.py` can evaluate a draft or needs a mapping; verify a failing rule blocks preflight and no model output can clear it.
 - [ ] 9.3 Add the `lookup_access` tool over existing projections; verify it returns only the asking actor's own grants and requests and discloses nothing about another actor or an unauthorized target.
 - [ ] 9.4 Add the reviewer interface `consult_reviewer(skill, question)` (draft snapshot in; validated findings, open questions and optional candidate patch out) in its own model context with no mutating tool, no script execution and step and token budgets; verify a result that tries to instruct is shown as a finding and obeyed by nothing, and that a capped run stops with the draft unchanged.
