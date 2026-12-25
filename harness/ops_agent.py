@@ -321,20 +321,8 @@ class OpsAgent:
         text: str,
         scope_hint: ScopeHint | None,
     ) -> HITLEvent | PlatformOpsEvent:
-        if scope_hint is None or not check_tenant_policy(scope_hint.tenant.org_bu, agent.intent):
-            return _route_event(
-                conversation_id,
-                datetime.now(timezone.utc),
-                _decision_payload(
-                    IntakeDecision(
-                        intent=agent.intent,
-                        route=agent.route_id,
-                        ready_to_route=False,
-                        mutation_requested=agent.mutation_requested,
-                        unsupported_reason=_TENANT_REFUSAL,
-                    )
-                ),
-            )
+        if not tenant_allows(agent, scope_hint):
+            return tenant_refusal_event(conversation_id, agent)
         turn = await agent.start(actor, conversation_id, text, scope_hint, self._model)
         return self._record(conversation_id, actor, agent, scope_hint, turn)
 
@@ -356,6 +344,30 @@ class OpsAgent:
                 state=turn.state,
             )
         return turn.event
+
+
+def tenant_allows(agent: SubAgent, scope_hint: ScopeHint | None) -> bool:
+    """The tenant gate before a sub-agent starts. Shared by the router and by
+    registry tools, so a tool cannot start a sub-agent the router would refuse."""
+    return scope_hint is not None and check_tenant_policy(
+        scope_hint.tenant.org_bu, agent.intent
+    )
+
+
+def tenant_refusal_event(conversation_id: str, agent: SubAgent) -> PlatformOpsEvent:
+    return _route_event(
+        conversation_id,
+        datetime.now(timezone.utc),
+        _decision_payload(
+            IntakeDecision(
+                intent=agent.intent,
+                route=agent.route_id,
+                ready_to_route=False,
+                mutation_requested=agent.mutation_requested,
+                unsupported_reason=_TENANT_REFUSAL,
+            )
+        ),
+    )
 
 
 def _clarification_event(
