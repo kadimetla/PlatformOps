@@ -12,7 +12,7 @@ import pytest
 from langchain_core.messages import AIMessage, ToolMessage
 from pydantic import BaseModel
 
-from harness.agent_loop import AgentLoop
+from harness.agent_loop import AgentLoop, LoopSettings
 from harness.tool_registry import Authority, Tool, ToolRegistry
 
 
@@ -73,7 +73,7 @@ def test_a_scripted_conversation_reaches_the_final_text_and_the_typed_result():
         AIMessage(content="You can read the invoices project."),
     )
 
-    result = _run(AgentLoop(model, _registry(calls), max_steps=4).run("system", "what can I do?"))
+    result = _run(AgentLoop(model, _registry(calls), settings=LoopSettings(max_steps=4)).run("system", "what can I do?"))
 
     assert result.text == "You can read the invoices project."
     assert result.stopped is None
@@ -88,7 +88,7 @@ def test_the_tool_result_is_given_back_to_the_model_as_a_tool_message():
         _call("lookup", call_id="abc", question="x"), AIMessage(content="done")
     )
 
-    _run(AgentLoop(model, _registry([]), max_steps=4).run("system", "hi"))
+    _run(AgentLoop(model, _registry([]), settings=LoopSettings(max_steps=4)).run("system", "hi"))
 
     second_turn = model.seen[1]
     tool_messages = [m for m in second_turn if isinstance(m, ToolMessage)]
@@ -101,7 +101,7 @@ def test_a_reply_with_no_tool_call_ends_the_run_with_no_registry_call():
     calls = []
     model = _ScriptedModel(AIMessage(content="Hello."))
 
-    result = _run(AgentLoop(model, _registry(calls), max_steps=4).run("system", "hi"))
+    result = _run(AgentLoop(model, _registry(calls), settings=LoopSettings(max_steps=4)).run("system", "hi"))
 
     assert result.text == "Hello."
     assert result.calls == []
@@ -111,7 +111,7 @@ def test_a_reply_with_no_tool_call_ends_the_run_with_no_registry_call():
 def test_the_model_is_shown_exactly_the_registry_tools():
     model = _ScriptedModel(AIMessage(content="ok"))
 
-    _run(AgentLoop(model, _registry([]), max_steps=4).run("system", "hi"))
+    _run(AgentLoop(model, _registry([]), settings=LoopSettings(max_steps=4)).run("system", "hi"))
 
     assert [t["function"]["name"] for t in model.bound] == ["lookup"]
     assert model.bound[0]["function"]["description"] == "Look something up."
@@ -122,11 +122,11 @@ def test_a_model_that_never_stops_calling_tools_is_cut_off_at_the_step_limit():
     calls = []
     model = _ScriptedModel(*[_call("lookup", call_id=str(i), question="again") for i in range(10)])
 
-    result = _run(AgentLoop(model, _registry(calls), max_steps=3).run("system", "hi"))
+    result = _run(AgentLoop(model, _registry(calls), settings=LoopSettings(max_steps=3)).run("system", "hi"))
 
     assert result.stopped == "step_limit"
     assert len(calls) == 3
-    assert result.text == ""
+    assert result.text  # a clear message, not silence
 
 
 def test_several_tool_calls_in_one_reply_run_in_order():
@@ -140,7 +140,7 @@ def test_several_tool_calls_in_one_reply_run_in_order():
     )
     model = _ScriptedModel(two, AIMessage(content="done"))
 
-    result = _run(AgentLoop(model, _registry(calls), max_steps=4).run("system", "hi"))
+    result = _run(AgentLoop(model, _registry(calls), settings=LoopSettings(max_steps=4)).run("system", "hi"))
 
     assert calls == ["a", "b"]
     assert [c.name for c in result.calls] == ["lookup", "lookup"]
@@ -148,7 +148,7 @@ def test_several_tool_calls_in_one_reply_run_in_order():
 
 def test_a_nonpositive_step_limit_is_rejected_at_construction():
     with pytest.raises(ValueError):
-        AgentLoop(_ScriptedModel(), _registry([]), max_steps=0)
+        AgentLoop(_ScriptedModel(), _registry([]), settings=LoopSettings(max_steps=0))
 
 
 def test_the_tool_the_model_names_is_the_tool_that_runs():
@@ -175,7 +175,7 @@ def test_the_tool_the_model_names_is_the_tool_that_runs():
     registry = ToolRegistry([_tool("first", first), _tool("second", second)])
     model = _ScriptedModel(_call("second", question="x"), AIMessage(content="done"))
 
-    result = _run(AgentLoop(model, registry, max_steps=4).run("system", "hi"))
+    result = _run(AgentLoop(model, registry, settings=LoopSettings(max_steps=4)).run("system", "hi"))
 
     assert ran == ["second"]
     assert [c.name for c in result.calls] == ["second"]
