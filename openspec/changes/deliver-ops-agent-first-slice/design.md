@@ -38,7 +38,11 @@ section 7), not the last.
 The tool's input is the user's request text. Its output is typed: a question, or
 a routed outcome (including "no authorized target"). The tenant gate and the
 grants check stay inside the sub-agent and the dispatcher, so a tool call cannot
-skip them. The scope of a run comes from the resolved context, never from what
+skip them.
+*(Corrected 2026-12-25: the tenant gate was in the router, `OpsAgent._start_agent`, not
+in the sub-agent, so a plain wrapper would have skipped it. It is now a shared
+function, `tenant_allows`, that the router and the tool both call; the grants
+check is inside the provision workflow's scope resolution.)* The scope of a run comes from the resolved context, never from what
 the model passes. A question from the tool is stored with the existing
 pending-question path, so the form card and the answer flow behave as they do
 now. The state store replaces that path later (`build-ops-agent` section 2).
