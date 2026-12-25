@@ -10,7 +10,7 @@ status; that note keeps the vocabulary and security boundaries.
 build one LLM-driven ops agent with sub-agents (see
 [OPS_AGENT_DIRECTION.md](OPS_AGENT_DIRECTION.md)). `build-capability-picker` is parked (2026-12-25),
 `build-guided-provision-conversation` is the provision sub-agent's spec, and the
-picker is removed from `build-workflow-chat-ui`. `build-ops-agent` (proposed 2026-12-24, 0/39) specifies the
+picker is removed from `build-workflow-chat-ui`. `build-ops-agent` (proposed 2026-12-24) specifies the
 agent. *(Corrected 2026-12-25: the picker is parked and the guided
 conversation is rewritten; the order to build in is now "Delivery order".)*
 
@@ -194,7 +194,7 @@ Not started as of this document.
 | `deliver-browser-chat-foundation` | 0/13 | M1 → Stage 6 |
 | `build-chat-conversations` | 0/7 | M1 → Stage 6 |
 | `build-context-and-settings` | 0/11 | M1 → Stage 6 |
-| `build-ops-agent` | 0/39 | M1 (proposed 2026-12-24; WebSocket transport added 2026-12-25) → Stages 1, 4 and 6 |
+| `build-ops-agent` | 2/39 | M1 (proposed 2026-12-24; WebSocket transport added 2026-12-25) → Stages 1, 4 and 6 |
 | `deliver-ops-agent-first-slice` | 0/22 | M1 (proposed 2026-12-25; first end-to-end slice, steps S0 to S5) → Stages 1 to 3 |
 | `build-capability-picker` | 2/20 | parked 2026-12-25 |
 | `build-workflow-chat-ui` | 1/28 | M1 → Stage 6 |
