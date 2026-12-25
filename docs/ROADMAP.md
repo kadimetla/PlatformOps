@@ -11,8 +11,12 @@ build one LLM-driven ops agent with sub-agents (see
 [OPS_AGENT_DIRECTION.md](OPS_AGENT_DIRECTION.md)). `build-capability-picker` is parked (2026-12-25),
 `build-guided-provision-conversation` is the provision sub-agent's spec, and the
 picker is removed from `build-workflow-chat-ui`. `build-ops-agent` (proposed 2026-12-24, 0/39) specifies the
-agent; the rows below are unchanged until the picker and guided conversation
-are parked or rewritten.
+agent. *(Corrected 2026-12-25: the picker is parked and the guided
+conversation is rewritten; the order to build in is now "Delivery order".)*
+
+*Delivery order 2026-12-25:* the stage plan under "Delivery order" below
+replaces the milestone table as the order to build in. The milestone table and
+diagram are kept, marked superseded, so the earlier reasoning stays legible.
 
 ## Real vs. designed
 | Area | State on `main` |
@@ -29,7 +33,68 @@ are parked or rewritten.
 Tests: `uv run pytest -q` -> 503 passed, 17 skipped (2026-12-24; 345 on 2026-12-20) (skips are database tests
 without `PLATFORMOPS_DATABASE_URL`).
 
-## Milestones
+## Delivery order
+*Added 2026-12-25. Supersedes the order implied by "Milestones (superseded)"
+below; the dependency table, overlaps and captured fixes still apply.*
+
+The order proves the two riskiest pieces first, the LLM-driven ops agent wired
+into the gateway and a real login, and builds the new chat shell only after one
+conversation works end to end in the existing web app. Each stage ends in a demo
+that can be run or a test that can be shown. Stages 1 and 2 touch different files
+and run in parallel, as do 4 and 5.
+
+| Stage | What | Changes | Exit demo | Size |
+|---|---|---|---|---|
+| **0. Housekeeping** | Commit `build-ops-agent` 1.2. Fix the four over-long requirements in `build-agui-a2ui-transport`. Archive the 11 finished changes. Investigate one flaky test. | `build-ops-agent` 1.2; see "Baseline housekeeping" | `openspec/specs/` describes what exists | S |
+| **1. Agent in tests** | Budgets and fail-closed in the loop. The `provision` tool. Agent mode behind an off-by-default setting. | `build-ops-agent` 1.3 to 1.5; `deliver-ops-agent-first-slice` S0, S1 | A scripted conversation through the gateway test client | M |
+| **2. Gateway runs** *(parallel with 1)* | Settings, factory, `uvicorn --factory`, real magic-link login with the console mail adapter, the frontend confirmation page. | `compose-browser-gateway-app` 1.1 to 1.4, 2.1, 3.1, 3.2, 3b.1; `build-chat-workflow-context` 3.8 | Real sign-in and an authenticated `/runs` | L |
+| **3. First slice** | The conversation in the existing web app, first with a scripted model, then with a real one. | `deliver-ops-agent-first-slice` S2 to S5 | Sign in, ask for a static website, answer a question, see "no authorized target" | M |
+| **4. Agent core** | State store and state machine, typed message as a turn, live re-check on every call, then `check_compliance`, `lookup_access` and the reviewer. | `build-ops-agent` sections 2 to 5; `build-guided-provision-conversation` | A security question mid-provisioning leaves the open question answerable | L |
+| **5. Real targets** *(parallel with 4)* | Unify the two scope models so a browser user can hold a grant. | `unify-resource-scope-model` | A preflight plan card for an authorized target | M |
+| **6. Chat shell** | WebSocket transport, then the shell with conversations and context. | `build-ops-agent` section 6; `build-workflow-chat-ui`; `deliver-browser-chat-foundation`; `build-chat-conversations`; `build-context-and-settings`; `build-chat-workflow-context` (rest) | The shell mock's flows work in a browser | XL |
+| **7. Review loop** | Request bundle and receipt, reviewer inbox, work items, post-seal corrections, administrator wizard. | `define-request-bundle-and-approval-receipt`; `build-reviewer-inbox`; `build-work-items`; `build-provision-flow` 3.5, 3.6; `build-onboarding-administrator-wizard`; `remediate-control-plane-review` 2.6 | A second person approves and the requester gets a receipt | XL |
+| **8. Local to org** | Local store, org connector, deployment topology. The local-to-org transport (gRPC or not) is decided here. | `build-local-store`; `build-org-connector`; `define-org-deployment-topology` | A local tool submits and shows a verified receipt | L |
+| **9. Breadth, then execution** | Operations knowledge retrieval. Live cloud execution comes last. | `build-operations-knowledge-retrieval`; execution has no change yet | Advice carries citations | L |
+
+Parked, not scheduled: `build-capability-picker` and `build-intake-request-catalog`.
+
+```mermaid
+flowchart LR
+    S0["0 Housekeeping"] --> S1["1 Agent in tests"]
+    S0 --> S2["2 Gateway runs"]
+    S1 --> S3["3 First slice"]
+    S2 --> S3
+    S3 --> S4["4 Agent core"]
+    S3 --> S5["5 Real targets"]
+    S4 --> S6["6 Chat shell"]
+    S5 --> S7["7 Review loop"]
+    S6 --> S7
+    S7 --> S8["8 Local to org"]
+    S8 --> S9["9 Breadth, execution"]
+```
+
+**Critical path:** stage 1 and 2, then 3, 4, 6, 7. Stage 5 must finish before
+the review loop, because the request bundle names a scope. Execution is last
+because nothing before it applies, seals or executes anything.
+
+**Why this order.** The agent loop and the login are the least proven pieces and
+are cheap to test now; the existing web app is enough to exercise one
+conversation, so the new shell and the WebSocket transport wait until the agent
+behaves; and the review loop needs both the agent and a real target.
+
+**Decisions still open (the user's):**
+- Stage 2: may the first trial use an explicit in-memory local profile, or must
+  it run on PostgreSQL from the start? (`deliver-ops-agent-first-slice` open
+  questions.)
+- Stage 3: which real model, and who supplies credentials. No model setting is
+  present in the development environment, so the real-model trial is manual.
+- Stage 7: reconcile `build-reviewer-inbox` with `build-work-items` before work
+  items start (see "Overlaps").
+
+## Milestones (superseded 2026-12-25)
+*Replaced as the build order by "Delivery order" above; kept as written so the
+earlier reasoning stays legible. The milestone names are still used in the
+snapshot table for history, with the stage added.*
 Each milestone ends in a demo that can be run, not just a list of ticked
 tasks. Work top to bottom; items inside a milestone can run in parallel
 unless the dependency table says otherwise.
@@ -124,28 +189,28 @@ Not started as of this document.
 | Change | Tasks | Milestone |
 |---|---|---|
 | `build-login-schemas`, `build-intake-workflow`, `build-intake-dispatcher`, `build-agui-a2ui-transport`, `build-control-plane-command-router`, `build-user-registration`, `build-browser-session-auth`, `build-org-onboarding`, `build-organization-member-onboarding`, `build-cloud-provider-service`, `build-resource-scope-bootstrap` | all complete | Baseline (archive) |
-| `compose-browser-gateway-app` | 3/22 | M0 |
-| `build-chat-workflow-context` | 5/16 | M1 |
-| `deliver-browser-chat-foundation` | 0/13 | M1 |
-| `build-chat-conversations` | 0/7 | M1 |
-| `build-context-and-settings` | 0/11 | M1 |
-| `build-ops-agent` | 0/39 | M1 (proposed 2026-12-24; WebSocket transport added 2026-12-25) |
-| `deliver-ops-agent-first-slice` | 0/22 | M1 (proposed 2026-12-25; first end-to-end slice, steps S0 to S5) |
+| `compose-browser-gateway-app` | 3/22 | M0 → Stage 2 |
+| `build-chat-workflow-context` | 5/16 | M1 → Stage 2 (3.8), then Stage 6 |
+| `deliver-browser-chat-foundation` | 0/13 | M1 → Stage 6 |
+| `build-chat-conversations` | 0/7 | M1 → Stage 6 |
+| `build-context-and-settings` | 0/11 | M1 → Stage 6 |
+| `build-ops-agent` | 0/39 | M1 (proposed 2026-12-24; WebSocket transport added 2026-12-25) → Stages 1, 4 and 6 |
+| `deliver-ops-agent-first-slice` | 0/22 | M1 (proposed 2026-12-25; first end-to-end slice, steps S0 to S5) → Stages 1 to 3 |
 | `build-capability-picker` | 2/20 | parked 2026-12-25 |
-| `build-workflow-chat-ui` | 1/28 | M1 |
-| `define-request-bundle-and-approval-receipt` | 0/13 | M2 |
-| `build-reviewer-inbox` | 0/7 | M2 |
-| `build-work-items` | 0/11 | M2 |
-| `build-provision-flow` | 11/13 (3.5, 3.6 open) | M2 tail |
-| `build-guided-provision-conversation` | 0/34 | M2 |
-| `build-onboarding-administrator-wizard` | 3/7 | M2 |
-| `remediate-control-plane-review` | 16/17 (2.6 open) | M2 tail |
-| `unify-resource-scope-model` | 0/9 | M2 (before the bundle change) |
-| `build-local-store` | 0/10 | M3 |
-| `build-org-connector` | 0/12 | M3 |
-| `define-org-deployment-topology` | 0/10 | M3 |
-| `build-intake-request-catalog` | 4/24 (parked 2026-12-24) | M4 |
-| `build-operations-knowledge-retrieval` | 0/11 | M4 |
+| `build-workflow-chat-ui` | 1/28 | M1 → Stage 6 |
+| `define-request-bundle-and-approval-receipt` | 0/13 | M2 → Stage 7 |
+| `build-reviewer-inbox` | 0/7 | M2 → Stage 7 |
+| `build-work-items` | 0/11 | M2 → Stage 7 |
+| `build-provision-flow` | 11/13 (3.5, 3.6 open) | M2 tail → Stage 7 (3.5, 3.6) |
+| `build-guided-provision-conversation` | 0/34 | M2 → Stage 4 (provision sub-agent); Stage 7 for post-seal corrections |
+| `build-onboarding-administrator-wizard` | 3/7 | M2 → Stage 7 |
+| `remediate-control-plane-review` | 16/17 (2.6 open) | M2 tail → Stage 7 (2.6) |
+| `unify-resource-scope-model` | 0/9 | M2 (before the bundle change) → Stage 5 |
+| `build-local-store` | 0/10 | M3 → Stage 8 |
+| `build-org-connector` | 0/12 | M3 → Stage 8 |
+| `define-org-deployment-topology` | 0/10 | M3 → Stage 8 |
+| `build-intake-request-catalog` | 4/24 (parked 2026-12-24) | M4 (parked) |
+| `build-operations-knowledge-retrieval` | 0/11 | M4 → Stage 9 |
 
 ## Refreshing this document
 ```sh
@@ -154,8 +219,8 @@ openspec list --json          # same, for scripting
 openspec validate <change> --strict
 uv run pytest -q              # test snapshot
 ```
-Update the snapshot and the milestone each change belongs to whenever a
-change merges, is archived, or a new one is added.
+Update the snapshot and the stage each change belongs to whenever a change
+merges, is archived, or a new one is added.
 
 ## How this relates to the existing docs
 Replaces [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)'s delivery view
