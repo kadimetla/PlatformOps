@@ -1,9 +1,9 @@
 ## Status
 Created 2026-12-24 during a brainstorming session. A record of the direction
 chosen so far and what is still open; `openspec/changes/build-ops-agent` (proposed
-2026-12-24) is the change that specifies it, and `build-capability-picker`,
-`build-guided-provision-conversation` and the chat UI picker are under review
-because of it (see "What changes when this settles"). Each decision below is
+2026-12-24) is the change that specifies it, and `build-capability-picker` is parked,
+`build-guided-provision-conversation` is the provision sub-agent's spec, and the
+chat UI picker is removed because of it (see "What changes when this settles"). Each decision below is
 marked Decided, Direction (chosen, not yet specified) or Open.
 
 ## Decisions so far
@@ -120,9 +120,9 @@ token claim.
 | Area | Change |
 |---|---|
 | New OpenSpec change | `build-ops-agent` (written 2026-12-24, 0/39): the agent, the tool registry, the state store |
-| `build-capability-picker` | Park, after moving its state-store, one-run and live re-check tasks to the new change |
-| `build-guided-provision-conversation` | Becomes the provision sub-agent's spec |
-| `build-workflow-chat-ui` | Remove the picker requirement and task 1.6; keep labeled advice and gate results; task 0.3 becomes a WebSocket `AbstractAgent` |
+| `build-capability-picker` | **Done 2026-12-25:** parked; its state-store, one-run and live re-check tasks live in `build-ops-agent` sections 2 and 3 |
+| `build-guided-provision-conversation` | **Done 2026-12-25:** amended into the provision sub-agent's spec |
+| `build-workflow-chat-ui` | **Done 2026-12-25** except the mock: picker requirement removed, task 1.6 parked, task 0.3 is a WebSocket `AbstractAgent`; `mockup/flows.html` still shows the picker |
 | `build-intake-request-catalog` | Stays parked |
 | `docs/ROADMAP.md`, `docs/HARNESS_DESIGN.md`, `AGENTS.md` | Update from this note once the change is written |
 

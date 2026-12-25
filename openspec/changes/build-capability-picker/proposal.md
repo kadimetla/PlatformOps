@@ -81,3 +81,23 @@ resume, so it cannot carry a multi-turn conversation safely.
 - Whether a capability that only answers from the projection (such as "what can
   you do?") may be asked inside a bound conversation without starting a new one.
   The design says yes.
+
+## Status: parked 2026-12-25
+*The text above is kept as written; this section supersedes it.*
+Direction change (`docs/OPS_AGENT_DIRECTION.md`): one LLM-driven ops agent owns
+the conversation and calls sub-agents and tools, specified by `build-ops-agent`.
+A reviewed capability catalog, a per-viewer projection and a picker are no
+longer the entry point, so this change is **parked**, not archived.
+
+What survives, and where it lives now:
+- **Conversation state store, one run per conversation, answer-once, the live
+  re-check on resume, and typed-message-is-a-turn** are `build-ops-agent`
+  sections 2 and 3. Tasks 4.1 to 4.7 here are the source text for those.
+- **The built code stays.** `harness/ops_agent.py` and `capabilityId` parsing
+  in `transports/http.py` are on `main`; `build-ops-agent` section 7 retires
+  them once the agent passes the existing tests. Tasks 3.2 and 3.3 remain
+  ticked with their evidence because the code and tests exist.
+- **The catalog, projection and shared list (sections 1, 2 and 5) are not
+  built.** They return only if the open question "does the user need a
+  dropdown for discoverability" is answered yes; the viewer-projection idea
+  would then be reopened as a small change of its own.

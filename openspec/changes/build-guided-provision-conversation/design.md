@@ -233,3 +233,11 @@ in the design when it happens.
 The reviewer is a plain model call and not a subgraph unless a test shows a
 need, which avoids relying on interrupt behavior inside a subgraph that has not
 been checked in this repo's LangGraph version.
+
+## Amended 2026-12-25: called by the ops agent
+The provision loop is one sub-agent in the ops agent's registry, with the
+authority class `propose`. The ops agent passes it a draft snapshot and the
+resolved context, it returns typed results, and it does not talk to the user
+directly except through the ops agent's AG-UI/A2UI output. Conversation state,
+the one-run rule, answer-once and the live re-check on resume belong to the ops
+agent's state store (`build-ops-agent` section 2), not to this change.

@@ -130,3 +130,10 @@ tasks 1.1-1.2 and 3.1 should be read against it.
 3. Guest/login return-to-conversation and authenticated session refresh.
 4. Workflow run panels and role-aware Work navigation.
 5. Architecture-review findings and cited operations-knowledge guidance.
+
+## Amended 2026-12-25
+The composer's capability picker is parked (see the proposal's 2026-12-25
+section). The composer is a text box with a send control; the ops agent routes
+the request. The transport is a WebSocket carrying AG-UI events; the HTTP
+stream is unchanged for other clients. `mockup/flows.html` is not yet updated
+to remove the picker from its pick-then-chat and guest-picker scenarios.
