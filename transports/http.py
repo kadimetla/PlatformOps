@@ -119,6 +119,21 @@ def _extract_answer(resume: list) -> tuple[str, str]:
     return entry.interrupt_id, answer
 
 
+def _extract_capability_id(forwarded_props: Any) -> str | None:
+    """The capability the user chose in the picker. Transport normalization
+    only: the harness validates it against its own registry, and a selection
+    never grants authority."""
+
+    if not isinstance(forwarded_props, dict) or "capabilityId" not in forwarded_props:
+        return None
+    capability_id = forwarded_props["capabilityId"]
+    if not isinstance(capability_id, str) or not capability_id:
+        raise HTTPException(
+            status_code=400, detail="capabilityId forwardedProp must be a non-empty string"
+        )
+    return capability_id
+
+
 def _extract_scope_hint(forwarded_props: Any) -> ScopeHint | None:
     """Parse the local-dev target selector sent by the browser.
 
@@ -240,7 +255,11 @@ def create_app(
                 text = _extract_text(run_input.messages)
                 scope_hint = _extract_scope_hint(run_input.forwarded_props)
                 result = await harness.start_run(
-                    actor, run_input.thread_id, text, scope_hint=scope_hint
+                    actor,
+                    run_input.thread_id,
+                    text,
+                    scope_hint=scope_hint,
+                    capability_id=_extract_capability_id(run_input.forwarded_props),
                 )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc

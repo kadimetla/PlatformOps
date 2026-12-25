@@ -228,6 +228,57 @@ def test_invalid_browser_scope_hint_returns_400():
     assert response.json()["detail"] == "scope must use org:bu/project/workspace"
 
 
+def test_selected_capability_reaches_preflight_without_classifying():
+    # Only the provision calls are scripted. If the run were classified, the
+    # first scripted response would go to the classifier and the run would fail.
+    client = _client(
+        _DirectFake(
+            _provision_tool_call(
+                "select_deployment_profile", profile_id="aws-static-web"
+            ),
+            _provision_tool_call(
+                "extract_aws_static_web_request",
+                frontend_artifact_uri="s3://releases/invoices-ui.tar.gz",
+                frontend_hostname="invoices.dev.example.com",
+            ),
+        ),
+        execution_grants=[_invoices_dev_grant()],
+    )
+
+    response = client.post(
+        "/runs",
+        json=_run_input(
+            "t-capability",
+            "r-1",
+            text="put the invoices site up",
+            forwarded_props={
+                "scope": "aiq:it/invoices/dev",
+                "capabilityId": "provision.static-site",
+            },
+        ),
+    )
+
+    assert response.status_code == 200
+    assert '"ready_to_route":true' in response.text
+    assert '"profile_id":"aws-static-web"' in response.text
+
+
+def test_unknown_or_malformed_capability_id_returns_400():
+    client = _client(_fake())
+
+    for bad in ("provision.nonexistent", 7, ""):
+        response = client.post(
+            "/runs",
+            json=_run_input(
+                "t-bad-capability",
+                "r-1",
+                text="anything",
+                forwarded_props={"capabilityId": bad},
+            ),
+        )
+        assert response.status_code == 400, bad
+
+
 def test_run_streams_a_text_message_between_run_started_and_run_finished():
     client = _client(_fake())
 
