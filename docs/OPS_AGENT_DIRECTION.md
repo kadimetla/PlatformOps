@@ -1,7 +1,7 @@
 ## Status
 Created 2026-12-24 during a brainstorming session. A record of the direction
-chosen so far and what is still open; **no OpenSpec change describes it yet**
-(`build-ops-agent` has not been written), and `build-capability-picker`,
+chosen so far and what is still open; `openspec/changes/build-ops-agent` (proposed
+2026-12-24) is the change that specifies it, and `build-capability-picker`,
 `build-guided-provision-conversation` and the chat UI picker are under review
 because of it (see "What changes when this settles"). Each decision below is
 marked Decided, Direction (chosen, not yet specified) or Open.
@@ -15,6 +15,7 @@ marked Decided, Direction (chosen, not yet specified) or Open.
 | 4 | Plans stay deterministic; the model only collects typed input and explains outcomes. | Decided (`build-provision-flow`), unchanged | A model never approves, seals or applies. |
 | 5 | Python everywhere; a single-file Python binary later; no Bun or TypeScript rewrite. The browser frontend stays TypeScript. | Decided earlier | Avoids a second implementation of security logic. |
 | 6 | The capability catalog, `capabilityId` selection, dropdown and intake matcher are parked or under review. The **state store, one-run-per-conversation rule and live re-check on resume** are kept. | Direction | They fix real gaps whatever the agent shape. |
+| 7 | The browser chat talks to the gateway over a **WebSocket** carrying AG-UI events (a custom transport). The HTTP stream with SSE stays for the CLI, the terminal client and tests. gRPC is not used for the browser. | Decided 2026-12-25 | Bidirectional: cancel, answer and later server push without new requests. See `build-ops-agent` design, "Transport". |
 
 ## Shape
 ```
@@ -51,6 +52,7 @@ installed LangGraph version before building.
 | MCP server launch configs | Built as configs; no non-test Python module imports `mcp_server/` today | `mcp_server/external_servers.py` |
 | LLM-driven ops agent, sub-agent interface, reviewer, `check_compliance`, `lookup_access` | Designed only | not started |
 | Conversation state store with versioned writes | Designed only; today state is an in-process dict | `harness/ops_agent.py` |
+| WebSocket transport for the browser chat | Designed only (`ws` library 15.0.1 is installed; `transports/browser_auth.py` takes a `Request` and reads the cookie, `Origin` and `x-csrf-proof` header today) | `build-ops-agent` tasks 6.1 to 6.10 |
 | Serving the gateway and real login | Designed only | `compose-browser-gateway-app` |
 
 ## agentgateway evaluation
@@ -105,6 +107,9 @@ token claim.
   "what can you do?" answer.
 - How the existing intake tests and the `harness/ops_agent.py` router are
   retired or reused once the LLM ops agent exists.
+- Whether assistant-ui's AG-UI runtime accepts a custom `AbstractAgent` over
+  WebSocket. The JS `HttpAgent` documents only SSE; the runtime options accept an
+  `AbstractAgent` per search summaries, but no custom example was found.
 - Where the state store lives (its own table or `build-chat-conversations`) and
   the idle expiry period.
 - How a security, compliance or data-protection question is answered when a
@@ -114,10 +119,10 @@ token claim.
 ## What changes when this settles
 | Area | Change |
 |---|---|
-| New OpenSpec change | `build-ops-agent`: the agent, the sub-agent interface, the tools, the state store |
+| New OpenSpec change | `build-ops-agent` (written 2026-12-24, 0/39): the agent, the tool registry, the state store |
 | `build-capability-picker` | Park, after moving its state-store, one-run and live re-check tasks to the new change |
 | `build-guided-provision-conversation` | Becomes the provision sub-agent's spec |
-| `build-workflow-chat-ui` | Remove the picker requirement and task 1.6; keep labeled advice and gate results |
+| `build-workflow-chat-ui` | Remove the picker requirement and task 1.6; keep labeled advice and gate results; task 0.3 becomes a WebSocket `AbstractAgent` |
 | `build-intake-request-catalog` | Stays parked |
 | `docs/ROADMAP.md`, `docs/HARNESS_DESIGN.md`, `AGENTS.md` | Update from this note once the change is written |
 

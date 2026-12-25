@@ -10,8 +10,9 @@ status; that note keeps the vocabulary and security boundaries.
 build one LLM-driven ops agent with sub-agents (see
 [OPS_AGENT_DIRECTION.md](OPS_AGENT_DIRECTION.md)). `build-capability-picker`,
 `build-guided-provision-conversation` and the picker in `build-workflow-chat-ui`
-are under review, and a `build-ops-agent` change has not been written. The
-rows below are unchanged until it is.
+are under review. `build-ops-agent` (proposed 2026-12-24, 0/39) specifies the
+agent; the rows below are unchanged until the picker and guided conversation
+are parked or rewritten.
 
 ## Real vs. designed
 | Area | State on `main` |
@@ -128,6 +129,7 @@ Not started as of this document.
 | `deliver-browser-chat-foundation` | 0/13 | M1 |
 | `build-chat-conversations` | 0/7 | M1 |
 | `build-context-and-settings` | 0/11 | M1 |
+| `build-ops-agent` | 0/39 | M1 (proposed 2026-12-24; WebSocket transport added 2026-12-25) |
 | `build-capability-picker` | 2/20 | M1 |
 | `build-workflow-chat-ui` | 1/28 | M1 |
 | `define-request-bundle-and-approval-receipt` | 0/13 | M2 |
