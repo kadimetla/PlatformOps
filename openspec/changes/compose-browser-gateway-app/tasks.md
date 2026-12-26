@@ -32,11 +32,14 @@
 
 ## 2. Runtime actor store
 
-- [ ] 2.1 Implement `PostgresBrowserRuntimeActorStore` over
+- [x] 2.1 Implement `PostgresBrowserRuntimeActorStore` over
   `auth_user_accounts` + `auth_verified_email_contacts` with empty grants;
   verify inactive, unknown, and wrong-issuer subjects resolve to none (database
   tests skip without `PLATFORMOPS_DATABASE_URL`, plus a fake-connection unit
   test that runs always).
+  *(`gateway/browser_runtime_actor_postgres.py`; wired into `transports/gateway_app.py` over
+  the same connection. Run against the compose PostgreSQL 2026-12-25: 9 store tests and the
+  real-account test passed with no skips.)* — evidence: `tests/gateway/test_postgres_browser_runtime_actor.py::test_it_reads_one_row_and_never_writes_or_selects_grants`, `::test_the_actor_has_the_account_subject_the_contact_email_and_no_grants`, `::test_no_row_means_no_actor_and_the_resolver_refuses` (always run), and with a database `::test_an_inactive_account_resolves_to_none`, `::test_an_account_from_another_issuer_resolves_to_none`, `::test_an_unknown_subject_resolves_to_none`; `tests/transports/test_gateway_app.py::test_actors_are_resolved_from_the_postgresql_store_over_the_same_connection`
 
 ## 3. Public confirmation endpoints
 
