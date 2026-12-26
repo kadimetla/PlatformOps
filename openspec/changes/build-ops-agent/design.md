@@ -34,6 +34,17 @@ Bounds are settings: steps per run, tokens per run, wall time per run, and
 sub-agent budgets. A run that hits a cap stops with a clear message and leaves
 the draft unchanged. Retries for a failed validation are bounded the same way.
 
+*(Amended 2026-12-25 after review: "unchanged" needs a transaction boundary,
+because a run can call several tools before a cap stops it.)* A run works on a
+snapshot of the draft. Tools return candidate patches against the snapshot, and
+the snapshot is written to the store, with its version check, only when the run
+completes or ends by raising a question. A run stopped by a cap, a model error,
+a refused call or a disconnect discards the snapshot, so nothing it did is
+visible. Side effects outside the draft are limited to what a tool's authority
+class permits; `read`, `advise` and `propose` have none. The code written
+before this note records a provision turn even when a cap stopped the loop
+(`harness/agent_mode.py`); task 2.9 fixes that.
+
 The model must support tool calling and structured output. The loop is driven
 by an interface that tests replace with a scripted fake (the repo's existing
 `FakeMessagesListChatModel` pattern), so no test needs credentials.
@@ -41,12 +52,18 @@ by an interface that tests replace with a scripted fake (the repo's existing
 ### Tools and sub-agents
 A tool is a registry entry: name, description, typed input, typed output,
 authority class, and an implementation. Authority class is one of `read`,
-`advise`, `propose` (returns a candidate for validation) or `request_approval`.
-No class applies, seals or executes; that stays behind the approval gate.
+`advise` or `propose` (returns a candidate for validation). No class applies,
+seals or executes; that stays behind the approval gate.
+
+*(Amended 2026-12-25 after review: the fourth class, `request_approval`, is
+removed. Creating a sealed plan is sealing, which no class may do, so the class
+had no permitted operation and nothing used it. If a tool later needs to submit
+a plan for review, that is a new class with its own definition and spec, added
+with the tool that needs it. Task 1.6 removes it from the registry.)*
 
 | Entry | Kind | Class |
 |---|---|---|
-| `provision` (a sub-agent) | Model-assisted: draft, form questions, preflight | `propose`, `request_approval` |
+| `provision` (a sub-agent) | Model-assisted: draft, form questions, preflight | `propose` |
 | `reviewer` (a sub-agent) | Model-assisted, read-only, own context, skill per call | `advise` |
 | `check_compliance` | Code over the draft | `read`, a gate at preflight |
 | `lookup_access` | Code over the actor's own projections | `read` |
@@ -94,9 +111,31 @@ actor and conversation, so actor B cannot reach actor A's state.
 | Status | Meaning |
 |---|---|
 | `idle` | No pending question |
-| `running` | A run is in flight |
+| `running` | A run is in flight, held under a lease (below) |
 | `waiting` | One pending question with an interrupt id |
-| `done`, `expired` | Finished, or timed out and the user was told |
+| `done` | Finished |
+| `expired` | A tombstone, below; holds no draft |
+
+*(Amended 2026-12-25 after review.)* **Run ownership.** `running` records a run
+id, the owner (a process or worker id) and a lease expiry, set in the same
+versioned write that starts the run. The run renews the lease at each step,
+and a run's step and time caps are shorter than the lease, so a live run cannot
+lose it. A second start is refused while the lease is valid. After the lease
+expires, a start may reclaim the conversation with a versioned write that
+replaces the dead run id; the old run's later writes then fail the version
+check. A crash therefore blocks the conversation for at most one lease.
+Reclaiming discards the dead run's snapshot, so the stored draft is the last
+committed one.
+
+**Expiry.** Idle state past its time-to-live is replaced by a tombstone that
+keeps only the actor, conversation, interrupt id (if any) and the expiry time,
+for a bounded period, and no draft content. A message for an expired
+conversation starts a new draft and says the old one expired. An answer to an
+expired question is refused with the outcome `expired` and no state change.
+Over HTTP that is a 4xx with `reason: expired`; over WebSocket it is a refusal
+frame with `code: expired`. After the tombstone period the conversation is
+unknown and the same answer is refused as `unknown_interrupt`, which reveals
+nothing about whether it ever existed.
 
 Invariants, checked by a model-based test over random sequences of start,
 message, answer, double submit, expire and a second actor:
@@ -108,8 +147,10 @@ message, answer, double submit, expire and a second actor:
    resolved context are re-checked; a scope stored with the question is never
    proof.
 5. Actor B can never read or answer actor A's state.
-6. Expired state is gone and the user is told.
+6. Expired state holds no draft; it answers `expired` for its tombstone period, then nothing.
 7. A write on a stale version is refused.
+8. A run's lease is held by one owner; only after it expires can another run take the conversation, and the old run can no longer write.
+9. A run that does not complete leaves the stored draft as it was.
 
 ### A typed message is a turn
 While a question is pending, a typed message goes to the agent as a normal turn
@@ -169,6 +210,20 @@ header from a `Request`. Over WebSocket:
   and is mandatory.
 - A browser WebSocket cannot set custom headers, so the CSRF proof moves into the
   first client frame and is verified before any run.
+
+*(Amended 2026-12-25 after review: framing and proof rules.)* Every frame is a
+JSON object with a `type`. The client sends `{"type": "auth", "csrf": "<proof>"}`
+first, then `{"type": "run", "input": <AG-UI run input>}` for each run. The
+server sends `{"type": "event", "event": <AG-UI event>}` for every AG-UI event
+and `{"type": "refusal", "status": <int>, "code": "<code>", "reason": "<text>"}`
+for anything refused, so a client tells them apart by `type` and never has to
+guess whether a frame is an AG-UI event. The proof is the one issued with the
+session. It is checked with the existing `verify_csrf(session_id, subject,
+proof)`, which binds it to that session and subject, and it is not single-use:
+it stays valid for the session's life, as it does for HTTP mutations. It is
+required once per connection, a `run` frame before a valid `auth` is refused
+and closes the connection, and the proof is never logged or echoed. A new
+connection, including a reconnect, sends `auth` again.
 - The dependency must be generalized from `Request` to Starlette's
   `HTTPConnection`, which both `Request` and `WebSocket` extend; the checks
   themselves do not change.

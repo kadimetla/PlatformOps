@@ -11,6 +11,21 @@ The system SHALL validate the session cookie and the exact `Origin` on the WebSo
 - **WHEN** the first frame carries no valid CSRF proof
 - **THEN** the connection is closed and no run starts
 
+### Requirement: Frames are typed and the CSRF proof is session-bound
+The system SHALL send every frame as a JSON object with a `type`, SHALL send AG-UI events as `event` frames and refusals as `refusal` frames with a status and code, SHALL require an `auth` frame carrying the CSRF proof before any `run` frame on each connection, and SHALL verify the proof against the session and subject without consuming it.
+
+#### Scenario: Refusal is not an event
+- **WHEN** a run is refused
+- **THEN** the frame has type `refusal`, and no `event` frame is sent for that run
+
+#### Scenario: Run before auth
+- **WHEN** a `run` frame arrives before a valid `auth` frame
+- **THEN** the connection is closed and no run starts
+
+#### Scenario: Proof reuse
+- **WHEN** a second connection of the same session sends the same proof
+- **THEN** it is accepted while the session is valid, and a proof from another session is refused
+
 ### Requirement: Events keep AG-UI delivery semantics
 The system SHALL accept the run input as the first frame of a run, send one JSON event per text frame in emission order, end every run with a terminal event, and SHALL NOT synthesize a terminal event when a connection drops.
 
