@@ -20,6 +20,7 @@
 - [ ] 2.7 Hold a running conversation under a lease (run id, owner, expiry) renewed each step; verify a second start is refused while valid, a start after expiry reclaims it, and the dead run's late write fails the version check. *(added 2026-12-25 after review)*
 - [ ] 2.8 Replace expired state with a draft-free tombstone for a bounded period; verify an answer to it is refused as `expired` over HTTP and WebSocket, that the tombstone holds no draft content, and that after the period the same answer is `unknown_interrupt`. *(added 2026-12-25 after review)*
 - [ ] 2.9 Run against a draft snapshot and commit it only on completion or a raised question; write the failing test first (a tool proposes a change, then a cap stops the run: the stored draft and the pending question are as before) and fix `harness/agent_mode.py`, which today records a provision turn after a cap stop. *(added 2026-12-25 after review)* *(Partly done 2026-12-25, not ticked: `AgentMode` no longer commits a run that a cap or an error stopped, so nothing the tool proposed is kept and no question is left pending; evidence: `tests/harness/test_agent_mode.py::test_a_run_stopped_by_a_cap_after_a_tool_asked_a_question_commits_nothing`, `::test_a_run_stopped_by_a_cap_after_a_routed_result_reports_no_route`, `::test_a_model_error_after_a_tool_ran_commits_nothing`. Still open: a real draft snapshot, committed with the store's version check, once the store exists in 2.1.)*
+- [ ] 2.10 Add the PostgreSQL adapter for `ConversationStateStore` (a numbered migration recorded like the other adapters, versioned writes as `UPDATE ... WHERE version = ...`, the run lease and the expiry tombstone); verify the same contract tests pass against the fake and against PostgreSQL, and that the PostgreSQL ones skip cleanly without `PLATFORMOPS_DATABASE_URL`. *(added 2026-12-25 after the PostgreSQL decision)*
 
 ## 3. Authority
 
@@ -72,7 +73,7 @@ The provision sub-agent's draft, form-card and preflight behavior is specified i
 
 ## 9. Deferred (not in this change)
 
-- The Postgres adapter for the state store, which follows `compose-browser-gateway-app`.
+- ~~The Postgres adapter for the state store, which follows `compose-browser-gateway-app`.~~ *(Moved into task 2.10 on 2026-12-25: PostgreSQL is the store for local development and production.)*
 - gRPC for the local-to-org connector, decided in `build-org-connector`.
 - Server push of approvals and work-item changes over the WebSocket; the transport allows it, and the events and authority rules are specified with the review loop.
 - Backpressure and a drop policy for slow consumers.

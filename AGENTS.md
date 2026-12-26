@@ -44,6 +44,11 @@ capability picker and the intake matcher are parked. This is a
 direction specified by the proposed change `build-ops-agent`; the record, with
 what is built versus designed, is `docs/OPS_AGENT_DIRECTION.md`.
 
+**Data store (decided 2026-12-25).** PostgreSQL is the durable store in local
+development and in production; SQLite is not a supported topology (also
+`build-user-registration`). In-memory stores are unit-test doubles only. The
+local database is `deploy/platformops-postgres/README.md`.
+
 ## Architecture principles (hard rules)
 - Deterministic checks (`spec/check_compliance.py`) stay deterministic
   — do not replace a code-level check with an LLM judgment call.

@@ -16,6 +16,7 @@ marked Decided, Direction (chosen, not yet specified) or Open.
 | 5 | Python everywhere; a single-file Python binary later; no Bun or TypeScript rewrite. The browser frontend stays TypeScript. | Decided earlier | Avoids a second implementation of security logic. |
 | 6 | The capability catalog, `capabilityId` selection, dropdown and intake matcher are parked or under review. The **state store, one-run-per-conversation rule and live re-check on resume** are kept. | Direction | They fix real gaps whatever the agent shape. |
 | 7 | The browser chat talks to the gateway over a **WebSocket** carrying AG-UI events (a custom transport). The HTTP stream with SSE stays for the CLI, the terminal client and tests. gRPC is not used for the browser. | Decided 2026-12-25 | Bidirectional: cancel, answer and later server push without new requests. See `build-ops-agent` design, "Transport". |
+| 8 | **PostgreSQL for local development and production**; SQLite is dropped. In-memory stores are test doubles. The ops agent's state store is a PostgreSQL adapter behind the same `Protocol` (`build-ops-agent` 2.10). | Decided 2026-12-25 (user) | A shared SQLite and PostgreSQL schema is not realistic: the gateway has 6 PostgreSQL-only adapters and 21 tables using `timestamptz`, `FOR UPDATE`, `ON CONFLICT` and `text[]`. `build-user-registration` rejected SQLite-local on 2026-10-01 for the same reason. |
 
 ## Shape
 ```
@@ -112,6 +113,8 @@ token claim.
   `AbstractAgent` per search summaries, but no custom example was found.
 - Where the state store lives (its own table or `build-chat-conversations`) and
   the idle expiry period.
+- How a single-binary local tool gets a PostgreSQL: the compose service, a
+  remote development database, or an embedded PostgreSQL (unverified).
 - How a security, compliance or data-protection question is answered when a
   form question is pending (the design says a typed message is a turn; the
   current code refuses it).

@@ -74,11 +74,14 @@ restart, or scale; none of those are built.
   first (S0), and the real-model trial is manual and reported honestly.
 - [Risk] The in-memory local profile is mistaken for a deployable one. -> If
   adopted, it refuses to start in production and names itself at startup.
+  *(Amended 2026-12-25: retired: there is no in-memory profile; the served app requires
+  PostgreSQL.)*
 - [Risk] The slice grows into a second implementation of other changes. -> Each
   step names the task it implements in another change and adds no behavior of
   its own beyond composition.
 - [Risk] The Postgres path blocks the first trial. -> Named as an open
-  question; the decision is the user's.
+  question; the decision is the user's. *(Amended 2026-12-25: decided: the first trial runs on
+  PostgreSQL, from the compose service in `deploy/platformops-postgres`.)*
 - [Risk] Prompt injection reaches the model. -> The model can only name a
   registered tool; nothing here applies, seals or executes, and the gateway
   re-checks authorization. Untested with a real model until S5.

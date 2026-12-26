@@ -35,11 +35,23 @@ SHALL refuse to open a database whose schema version is newer than the code.
 - **WHEN** the database schema version exceeds the version the code supports
 - **THEN** opening fails with a clear error and nothing is modified
 
-### Requirement: The store file is private and purgeable
-The system SHALL create the store with owner-only permissions, SHALL purge
-acknowledged outbox rows and expired cache entries on a configured
-retention, and SHALL provide a command that removes all local data.
+### Requirement: The local database is private and purgeable
+The system SHALL keep the connection string out of the store, SHALL use tables
+and a database role limited to the store, SHALL purge acknowledged outbox rows
+and expired cache entries on a configured retention, and SHALL provide a
+command that removes all local data.
+
+#### Scenario: No connection string in the data
+- **WHEN** every row of the store's tables is read
+- **THEN** none holds a connection string, token or key
 
 #### Scenario: Explicit purge
 - **WHEN** the user requests a purge
 - **THEN** all bundles, outbox rows, receipts and caches are removed
+
+### Requirement: An unreachable database fails closed
+The system SHALL report the store unavailable when its database cannot be reached, SHALL NOT submit or acknowledge a bundle while it is unavailable, and SHALL resume without losing queued rows when it returns.
+
+#### Scenario: Database down during submit
+- **WHEN** the database is unreachable when a submission is attempted
+- **THEN** the call reports the store unavailable, nothing is marked submitted, and the queued row is still pending after recovery
