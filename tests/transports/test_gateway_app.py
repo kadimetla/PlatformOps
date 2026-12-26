@@ -199,9 +199,21 @@ def test_the_served_app_uses_no_in_memory_store():
     assert "InMemory" not in Path(gateway_app.__file__).read_text()
 
 
-def test_no_actor_can_be_resolved_until_the_actor_store_lands():
-    # compose-browser-gateway-app 2.1 replaces this with the PostgreSQL store.
-    assert gateway_app._NoRuntimeActors().get_active_actor(issuer="platformops", subject="alice") is None
+def test_actors_are_resolved_from_the_postgresql_store_over_the_same_connection(monkeypatch):
+    seen = []
+
+    class _Store:
+        def __init__(self, connection):
+            seen.append(connection)
+
+        def get_active_actor(self, *, issuer, subject):
+            return None
+
+    monkeypatch.setattr(gateway_app, "PostgresBrowserRuntimeActorStore", _Store)
+
+    _, spy = _app()
+
+    assert seen == [spy.connection]
 
 
 def test_migrate_applies_registration_before_browser_sessions():
@@ -258,3 +270,55 @@ def test_the_factory_adds_no_handler_when_logging_is_already_configured(caplog, 
         _app()
 
     assert app_logger.handlers == []
+
+
+@pytest.mark.skipif(not os.environ.get("PLATFORMOPS_DATABASE_URL"), reason="needs PLATFORMOPS_DATABASE_URL")
+def test_a_real_account_with_a_real_session_reaches_runs_and_gets_no_authorized_target():
+    import uuid
+    from datetime import datetime, timezone
+
+    from langchain_core.messages import AIMessage
+
+    from gateway.browser_sessions import BrowserSessionIssuer, LocalEnvironmentBrowserSessionSigningKeyProvider
+    from gateway.browser_sessions_postgres import PostgresBrowserSessionRepository
+    from gateway.settings import GatewaySettings
+    from tests.transports.test_http import _run_input
+
+    env = _env(PLATFORMOPS_DATABASE_URL=os.environ["PLATFORMOPS_DATABASE_URL"], PLATFORMOPS_AGENT_MODE="true")
+    migrate(env)
+    settings = GatewaySettings.from_environment(env)
+    subject = f"test-{uuid.uuid4().hex[:12]}"
+    email = f"{subject}@example.com"
+    now = datetime.now(timezone.utc)
+    admin = psycopg.connect(env["PLATFORMOPS_DATABASE_URL"], autocommit=True)
+    try:
+        admin.execute("INSERT INTO auth_user_accounts (subject, issuer, status, created_at) VALUES (%s, 'platformops', 'active', %s)", (subject, now))
+        admin.execute(
+            "INSERT INTO auth_verified_email_contacts (contact_id, user_subject, email, canonical_email, canonical_domain, verified_at) "
+            "VALUES (%s, %s, %s, %s, 'example.com', %s)", (f"c-{subject}", subject, email, email, now))
+        issuer = BrowserSessionIssuer(
+            repository=PostgresBrowserSessionRepository(admin, csrf_hmac_key=settings.csrf_hmac_key),
+            signing_keys=LocalEnvironmentBrowserSessionSigningKeyProvider.from_environment(env),
+            csrf_hmac_key=settings.csrf_hmac_key,
+        )
+        issued = issuer.issue(subject=subject)
+        model = _DirectFake(
+            AIMessage(content="", tool_calls=[{"name": "provision", "args": {"request": "deploy invoices"}, "id": "p1"}]),
+            AIMessage(content="No target."),
+        )
+        client = TestClient(create_gateway_app(env, model_factory=lambda: model))
+        client.cookies.set("platformops_session", issued.set_cookie._token)
+        client.headers.update({"origin": settings.browser_origin, "x-csrf-proof": issued.csrf_proof})
+
+        response = client.post("/runs", json=_run_input(
+            "t1", "r1", text="deploy invoices", forwarded_props={"scope": "aiq:it/invoices/dev"}))
+
+        assert response.status_code == 200
+        assert "target not found or not accessible" in response.text
+        assert '"ready_to_route":false' in response.text
+        assert '"approval_required":false' in response.text
+    finally:
+        admin.execute("DELETE FROM auth_browser_sessions WHERE user_subject = %s", (subject,))
+        admin.execute("DELETE FROM auth_verified_email_contacts WHERE user_subject = %s", (subject,))
+        admin.execute("DELETE FROM auth_user_accounts WHERE subject = %s", (subject,))
+        admin.close()

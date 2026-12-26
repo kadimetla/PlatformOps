@@ -18,10 +18,11 @@ least 32 bytes). PLATFORMOPS_ENVIRONMENT (local|production, default local) and
 PLATFORMOPS_AGENT_MODE (true|false, default false) are optional. The model comes
 from PLATFORMOPS_MODEL and PLATFORMOPS_LITELLM_API_BASE as before.
 
-Not wired yet, so the served app has no sign-in route and no runtime actor can be
-resolved: the PostgreSQL actor store (compose-browser-gateway-app 2.1), the
-confirmation endpoints and the mail adapter (tasks 3.x and 3b.1). Until they land
-an authenticated `/runs` is refused; `/info` answers.
+Runtime actors come from the PostgreSQL account tables with empty grants. Not
+wired yet, so the served app has no sign-in route: the session issuer, the
+confirmation endpoints and the mail adapter (compose-browser-gateway-app 3.x and
+3b.1). A session can only be created by code that holds the signing key, and an
+actor without a grant gets "target not found or not accessible" from `/runs`.
 """
 import logging
 import os
@@ -33,6 +34,7 @@ from fastapi import FastAPI
 
 from gateway.auth.postgres import apply_user_registration_migrations
 from gateway.browser_runtime_actor import StoredBrowserRuntimeActorResolver
+from gateway.browser_runtime_actor_postgres import PostgresBrowserRuntimeActorStore
 from gateway.browser_sessions import (
     BrowserSessionAuthenticator,
     LocalEnvironmentBrowserSessionSigningKeyProvider,
@@ -55,14 +57,6 @@ def _make_startup_visible() -> None:
     if not _log.hasHandlers():
         _log.addHandler(logging.StreamHandler())
         _log.setLevel(logging.INFO)
-
-
-class _NoRuntimeActors:
-    """Resolves nobody, so every authenticated request is refused (fail closed)
-    until the PostgreSQL actor store replaces it."""
-
-    def get_active_actor(self, *, issuer: str, subject: str):
-        return None
 
 
 def _open(url: str, connect: Callable[..., Any] | None):
@@ -109,7 +103,9 @@ def create_gateway_app(
         app = create_app(
             model=(model_factory or _build_model)(),
             authenticator=authenticator,
-            actor_resolver=StoredBrowserRuntimeActorResolver(_NoRuntimeActors()),
+            actor_resolver=StoredBrowserRuntimeActorResolver(
+                PostgresBrowserRuntimeActorStore(connection)
+            ),
             agent_mode=settings.agent_mode,
         )
     except BaseException:
