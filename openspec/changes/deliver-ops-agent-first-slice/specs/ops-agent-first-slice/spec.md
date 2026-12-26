@@ -31,7 +31,7 @@ The system SHALL let the agent call the `provision` tool for a provisioning requ
 
 #### Scenario: Words name another scope
 - **WHEN** the model passes a scope the actor does not hold
-- **THEN** the tool ignores it, the resolved context is used, and nothing is widened
+- **THEN** the tool refuses the call as invalid arguments, the resolved context is used, and nothing is widened
 
 ### Requirement: An answered question resumes the same request
 The system SHALL present a question from the tool through the existing form card, SHALL accept the answer once from the same actor, and SHALL resume the same request with the answer.
