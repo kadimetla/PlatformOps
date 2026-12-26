@@ -129,6 +129,10 @@ The agent's output uses the existing event contracts: AG-UI text events for
 prose and A2UI surfaces for cards (form, findings, gate, plan). Findings carry
 "advice, not authorization". `interaction/` and `transports/` are not changed
 by this change except to drop the capability selection.
+*(Amended 2026-12-25: the agent's own prose needed an event kind. `EventKind.AGENT_MESSAGE`
+was added to `interaction/events.py`; it carries `{"text"}`, renders as the
+transcript line and no card, and `/runs` takes an `agent_mode` setting. No other
+event or surface changed.)*
 
 ### Transport
 **Decision 2026-12-25: the browser chat talks to the gateway over a WebSocket

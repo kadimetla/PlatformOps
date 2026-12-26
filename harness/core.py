@@ -27,13 +27,19 @@ This class keeps the public surface every transport already calls.
 """
 from gateway.auth.sessions import ActorSession
 from gateway.schemas import ScopeHint
+from harness.agent_mode import AgentMode
 from harness.ops_agent import OpsAgent
 from interaction.events import HITLEvent, PlatformOpsEvent
 
 
 class PlatformOpsHarness:
-    def __init__(self, model):
+    def __init__(self, model, *, agent_mode: bool = False):
         self._ops = OpsAgent(model)
+        self._agent = AgentMode(self._ops, model) if agent_mode else None
+
+    @property
+    def mode(self) -> str:
+        return "agent" if self._agent is not None else "router"
 
     @property
     def _pending_intake(self):
@@ -47,6 +53,9 @@ class PlatformOpsHarness:
         scope_hint: ScopeHint | None = None,
         capability_id: str | None = None,
     ) -> HITLEvent | PlatformOpsEvent:
+        if self._agent is not None:
+            # The agent routes by itself; a client-selected capability is ignored.
+            return await self._agent.handle(actor, request_id, text, scope_hint=scope_hint)
         return await self._ops.handle(
             actor, request_id, text, scope_hint=scope_hint, capability_id=capability_id
         )

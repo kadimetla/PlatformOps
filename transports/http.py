@@ -31,6 +31,7 @@ actually posts.
 """
 from __future__ import annotations
 
+import logging
 import os
 from json import JSONDecodeError
 from datetime import datetime, timedelta, timezone
@@ -200,6 +201,7 @@ def create_app(
     authenticator: BrowserSessionAuthenticator,
     actor_resolver: BrowserRuntimeActorResolver,
     command_router: ControlPlaneCommandRouter | None = None,
+    agent_mode: bool = False,
 ) -> FastAPI:
     """Everything is injected so tests supply a fake model, an in-memory
     session repository, and an in-memory actor store. Browser auth yields a
@@ -208,7 +210,8 @@ def create_app(
     from the cookie, the request body, or the CLI session file.
     """
     app = FastAPI(title="platformops-agui")
-    harness = PlatformOpsHarness(model)
+    harness = PlatformOpsHarness(model, agent_mode=agent_mode)
+    logging.getLogger("platformops.gateway").info("ops agent mode: %s", harness.mode)
     authenticate = browser_mutation_principal_dependency(authenticator)
 
     def _load_actor_session(

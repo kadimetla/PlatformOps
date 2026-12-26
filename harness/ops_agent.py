@@ -217,9 +217,8 @@ class OpsAgent:
                 f"a question is already pending for conversation {conversation_id!r}; "
                 "answer it or start a new conversation"
             )
+        self.check_owner(conversation_id, actor)
         bound = self._bound.get(conversation_id)
-        if bound is not None and bound.actor_id != actor.actor.user_id:
-            raise ValueError("conversation belongs to another actor")
 
         if capability_id is not None:
             agent_id = self._capabilities.get(capability_id)
@@ -238,6 +237,25 @@ class OpsAgent:
         return await self._classify(
             actor, conversation_id, IntakeRequest(raw_text=text), scope_hint
         )
+
+    def check_owner(self, conversation_id: str, actor: ActorSession) -> None:
+        bound = self._bound.get(conversation_id)
+        if bound is not None and bound.actor_id != actor.actor.user_id:
+            raise ValueError("conversation belongs to another actor")
+
+    def sub_agent(self, agent_id: str) -> SubAgent:
+        return self._agents[agent_id]
+
+    def record_turn(
+        self,
+        conversation_id: str,
+        actor: ActorSession,
+        agent: SubAgent,
+        scope_hint: ScopeHint | None,
+        turn: AgentTurn,
+    ) -> HITLEvent | PlatformOpsEvent:
+        """Bind the conversation and keep a question pending, as the router does."""
+        return self._record(conversation_id, actor, agent, scope_hint, turn)
 
     async def answer(
         self, actor: ActorSession, conversation_id: str, interrupt_id: str, answer: str
