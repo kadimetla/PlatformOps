@@ -48,18 +48,26 @@ The system SHALL ask a clarifying question or decline with a short reason when t
 - **THEN** the run ends with a clear message, the draft is unchanged, and no tool ran
 
 ### Requirement: Each run is bounded
-The system SHALL stop a run at its step, token or time cap with a clear message, SHALL bound retries after a failed validation, and SHALL leave the draft unchanged when a cap stops the run.
+The system SHALL stop a run at its step, token or time cap with a clear message, SHALL bound retries after a failed validation, SHALL run against a snapshot of the draft, and SHALL commit the snapshot only when the run completes or raises a question.
 
 #### Scenario: Step cap reached
 - **WHEN** a run reaches its step cap
-- **THEN** it stops with a clear message and the draft is unchanged
+- **THEN** it stops with a clear message and the stored draft is unchanged
+
+#### Scenario: Cap after an earlier tool call
+- **WHEN** a tool proposes a change and a later step reaches a cap
+- **THEN** the proposed change is discarded and the stored draft is as before the run
 
 ### Requirement: One run is active per conversation
-The system SHALL allow one active run per conversation, SHALL refuse a second run with an explanation, enforced on the server and not only in the client, and SHALL leave the draft and the pending question unchanged.
+The system SHALL allow one active run per conversation under a lease with an owner and an expiry, SHALL refuse a second run while the lease is valid, enforced on the server, and SHALL let a later run reclaim the conversation only after the lease expires, after which the old run cannot write.
 
 #### Scenario: Second submit during a run
 - **WHEN** a run is active and another message or answer arrives for the same conversation
 - **THEN** it is refused with an explanation and the active run is unaffected
+
+#### Scenario: Crashed run
+- **WHEN** a run's process stops and its lease expires
+- **THEN** the next message reclaims the conversation, the stored draft is the last committed one, and the dead run's late write is refused
 
 ### Requirement: A typed message is a turn while a question is pending
 The system SHALL treat a typed message as a turn when a question is pending, SHALL leave that question pending and answerable, and SHALL refuse only a repeated answer to a question already answered.
@@ -73,7 +81,7 @@ The system SHALL treat a typed message as a turn when a question is pending, SHA
 - **THEN** the second is refused as already answered and the state advances once
 
 ### Requirement: Conversation state is durable, versioned, actor-scoped and expiring
-The system SHALL store conversation state behind an interface keyed by actor and conversation, SHALL accept a write only against the version it read, SHALL expire idle state and say so, and SHALL re-check the live session, tenant policy and resolved context before continuing from a pending question.
+The system SHALL store conversation state behind an interface keyed by actor and conversation, SHALL accept a write only against the version it read, SHALL replace expired state with a draft-free tombstone that answers `expired` for a bounded time, and SHALL re-check the live session, tenant policy and resolved context before continuing from a pending question.
 
 #### Scenario: Same conversation ID, different actor
 - **WHEN** two actors use the same conversation ID
@@ -82,6 +90,10 @@ The system SHALL store conversation state behind an interface keyed by actor and
 #### Scenario: Stale write
 - **WHEN** a write carries an older version than the stored one
 - **THEN** it is refused and the stored state is unchanged
+
+#### Scenario: Answer to expired state
+- **WHEN** an answer arrives for a question whose state expired
+- **THEN** it is refused with the outcome `expired`, no draft content is returned, and no state changes
 
 #### Scenario: Policy changed while waiting
 - **WHEN** tenant policy no longer allows the route when an answer arrives
