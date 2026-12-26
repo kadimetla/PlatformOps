@@ -193,7 +193,7 @@ Not started as of this document.
 | Change | Tasks | Milestone |
 |---|---|---|
 | `build-login-schemas`, `build-intake-workflow`, `build-intake-dispatcher`, `build-agui-a2ui-transport`, `build-control-plane-command-router`, `build-user-registration`, `build-browser-session-auth`, `build-org-onboarding`, `build-organization-member-onboarding`, `build-cloud-provider-service`, `build-resource-scope-bootstrap` | all complete | Baseline (archive) |
-| `compose-browser-gateway-app` | 4/22 | M0 → Stage 2 |
+| `compose-browser-gateway-app` | 6/22 | M0 → Stage 2 |
 | `build-chat-workflow-context` | 5/16 | M1 → Stage 2 (3.8), then Stage 6 |
 | `deliver-browser-chat-foundation` | 0/13 | M1 → Stage 6 |
 | `build-chat-conversations` | 0/7 | M1 → Stage 6 |
