@@ -53,7 +53,7 @@ and run in parallel, as do 4 and 5.
 | **5. Real targets** *(parallel with 4)* | Unify the two scope models so a browser user can hold a grant. | `unify-resource-scope-model` | A preflight plan card for an authorized target | M |
 | **6. Chat shell** | WebSocket transport, then the shell with conversations and context. | `build-ops-agent` section 6; `build-workflow-chat-ui`; `deliver-browser-chat-foundation`; `build-chat-conversations`; `build-context-and-settings`; `build-chat-workflow-context` (rest) | The shell mock's flows work in a browser | XL |
 | **7. Review loop** | Request bundle and receipt, reviewer inbox, work items, post-seal corrections, administrator wizard. | `define-request-bundle-and-approval-receipt`; `build-reviewer-inbox`; `build-work-items`; `build-provision-flow` 3.5, 3.6; `build-onboarding-administrator-wizard`; `remediate-control-plane-review` 2.6 | A second person approves and the requester gets a receipt | XL |
-| **8. Local to org** | Local store, org connector, deployment topology. The local-to-org transport (gRPC or not) is decided here. | `build-local-store`; `build-org-connector`; `define-org-deployment-topology` | A local tool submits and shows a verified receipt | L |
+| **8. Local to org** | Local store (PostgreSQL, not SQLite), org connector, deployment topology. The local-to-org transport (gRPC or not) is decided here. | `build-local-store`; `build-org-connector`; `define-org-deployment-topology` | A local tool submits and shows a verified receipt | L |
 | **9. Breadth, then execution** | Operations knowledge retrieval. Live cloud execution comes last. | `build-operations-knowledge-retrieval`; execution has no change yet | Advice carries citations | L |
 
 Parked, not scheduled: `build-capability-picker` and `build-intake-request-catalog`.
@@ -83,9 +83,13 @@ conversation, so the new shell and the WebSocket transport wait until the agent
 behaves; and the review loop needs both the agent and a real target.
 
 **Decisions still open (the user's):**
-- Stage 2: may the first trial use an explicit in-memory local profile, or must
-  it run on PostgreSQL from the start? (`deliver-ops-agent-first-slice` open
-  questions.)
+- ~~Stage 2: may the first trial use an explicit in-memory local profile, or must
+  it run on PostgreSQL from the start?~~ *(Decided 2026-12-25: PostgreSQL for
+  local development and production; SQLite is not used. The in-memory stores
+  are test doubles only. `build-local-store` is amended to PostgreSQL.)*
+- Open from that decision: how a single-binary local tool gets a PostgreSQL
+  (compose service, remote development database, or an embedded one, which is
+  unverified).
 - Stage 3: which real model, and who supplies credentials. No model setting is
   present in the development environment, so the real-model trial is manual.
 - Stage 7: reconcile `build-reviewer-inbox` with `build-work-items` before work
@@ -194,7 +198,7 @@ Not started as of this document.
 | `deliver-browser-chat-foundation` | 0/13 | M1 → Stage 6 |
 | `build-chat-conversations` | 0/7 | M1 → Stage 6 |
 | `build-context-and-settings` | 0/11 | M1 → Stage 6 |
-| `build-ops-agent` | 5/44 | M1 (proposed 2026-12-24; WebSocket transport added 2026-12-25) → Stages 1, 4 and 6 |
+| `build-ops-agent` | 5/45 | M1 (proposed 2026-12-24; WebSocket transport added 2026-12-25) → Stages 1, 4 and 6 |
 | `deliver-ops-agent-first-slice` | 2/22 | M1 (proposed 2026-12-25; first end-to-end slice, steps S0 to S5) → Stages 1 to 3 |
 | `build-capability-picker` | 2/20 | parked 2026-12-25 |
 | `build-workflow-chat-ui` | 1/28 | M1 → Stage 6 |
@@ -206,7 +210,7 @@ Not started as of this document.
 | `build-onboarding-administrator-wizard` | 3/7 | M2 → Stage 7 |
 | `remediate-control-plane-review` | 16/17 (2.6 open) | M2 tail → Stage 7 (2.6) |
 | `unify-resource-scope-model` | 0/9 | M2 (before the bundle change) → Stage 5 |
-| `build-local-store` | 0/10 | M3 → Stage 8 |
+| `build-local-store` | 0/11 | M3 → Stage 8 |
 | `build-org-connector` | 0/12 | M3 → Stage 8 |
 | `define-org-deployment-topology` | 0/10 | M3 → Stage 8 |
 | `build-intake-request-catalog` | 4/24 (parked 2026-12-24) | M4 (parked) |

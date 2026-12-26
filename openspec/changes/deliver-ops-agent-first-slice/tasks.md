@@ -14,7 +14,7 @@
 ## 3. S2: serve the gateway
 
 - [ ] 3.1 Add frozen gateway settings and the app factory with a `uvicorn --factory` entry point (`compose-browser-gateway-app` 1.1 and 1.2); verify `/info` answers from a started process and an unconfigured command returns 404.
-- [ ] 3.2 Decide and record whether an in-memory local profile is allowed for the first trial; if it is, verify it refuses to start in production and names itself at startup.
+- [ ] 3.2 Record that the served app uses PostgreSQL in local development and production (decided 2026-12-25, replacing "decide whether an in-memory local profile is allowed"); verify the app refuses to start without `PLATFORMOPS_DATABASE_URL`, names the database host and name but never the password at startup, and that in-memory stores are used only by tests.
 
 ## 4. S3: real sign-in
 

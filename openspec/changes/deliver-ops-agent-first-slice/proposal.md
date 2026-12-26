@@ -59,7 +59,8 @@ None.
   `build-chat-workflow-context` 3.8 (the page); a PostgreSQL development
   database (`deploy/platformops-postgres/README.md`). If the database is too
   heavy for a first trial, an in-memory local profile is a design question
-  below, not an assumption.
+  below, not an assumption. *(Amended 2026-12-25: decided: PostgreSQL for local and
+  production, so there is no in-memory profile.)*
 - Out of scope here and owned elsewhere: the state store, the WebSocket
   transport, the reviewer and the other tools.
 
@@ -67,6 +68,8 @@ None.
 - Is an explicit in-memory local profile acceptable for the first trial, or must
   the slice run on PostgreSQL from the start? An in-memory profile would need
   its own refusal to start in production, and it is not specified anywhere yet.
+  *(Amended 2026-12-25: answered: PostgreSQL from the start, using `deploy/platformops-postgres`;
+  the served app has no in-memory profile.)*
 - Which real model, and who supplies credentials. No model setting is present in
   this environment, so the real-model trial is manual and not part of CI.
 - How a user registers before first sign-in (`/login` command and registration

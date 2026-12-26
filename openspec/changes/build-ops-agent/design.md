@@ -104,6 +104,13 @@ class ConversationStateStore(Protocol):
     def put(self, state: ConversationState, *, expected_version: int | None) -> None: ...
     def expire_idle(self, *, now: datetime) -> int: ...
 ```
+*(Amended 2026-12-25: the store has two implementations behind this
+`Protocol`: the in-memory fake for unit tests, and a PostgreSQL adapter that is the
+real store in local development and production. The adapter follows the repo's
+pattern (a numbered migration recorded in a `*_schema_migrations` table, one
+transaction per write, a versioned write as `UPDATE ... WHERE version = ...`),
+and the same contract tests run against both. SQLite is not used.)*
+
 A state holds the draft, at most one pending question (interrupt id, kind,
 round), status, a version and an expiry. A write compares the version, so a
 stale writer loses. An answer consumes its interrupt in the same write that
@@ -246,7 +253,7 @@ actor, and a run rate limit.
 
 Costs and unknowns:
 - The state store must be shared for more than one worker. The in-memory fake is
-  per process, so multi-worker serving waits on the Postgres adapter.
+  per process, so multi-worker serving needs the PostgreSQL adapter (task 2.10).
 - Proxies and load balancers must pass the upgrade and tolerate long idle
   connections; the deployment topology change should say so.
 - Slow consumers need backpressure or a drop policy; not designed yet.
@@ -305,5 +312,5 @@ The router is replaced in steps, with tests passing at each:
   model.
 
 ## Non-Goals
-- Live execution, the Postgres adapter, the browser shell, the review loop, a
+- Live execution, the browser shell, the review loop, a
   second provisioning profile, and adopting agentgateway or any egress gateway.

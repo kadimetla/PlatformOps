@@ -7,9 +7,14 @@ PostgreSQL-only (six `*_postgres.py` adapters and seven SQL migrations using
 duplicate security-critical tables. The local tool's own data is different
 and small, and fits SQLite.
 
+*(Amended 2026-12-25: SQLite is dropped. The user decided on PostgreSQL for local development and
+production, because a shared schema is not realistic and the repo already
+rejected SQLite-local in `build-user-registration`. The local store keeps its
+shape and moves to PostgreSQL; the reasoning above is kept for the record.)*
+
 ## What Changes
-- Add a local store behind a small interface, with a SQLite implementation
-  using the standard library and an in-memory fake for tests.
+- Add a local store behind a small interface, with a PostgreSQL implementation
+  (the repo's `psycopg` adapter pattern) and an in-memory fake for tests.
 - Tables: bundles (drafts), outbox (pending submissions), receipts (cache),
   projection cache (read-only org views), local conversations (local mode
   only), and a schema version table.
@@ -27,7 +32,8 @@ and small, and fits SQLite.
 ## Impact
 - New local store package and migrations; no change to the gateway or the
   existing PostgreSQL adapters.
-- No new third-party dependency (stdlib `sqlite3`).
+- No new third-party dependency (`psycopg` is already one). A local run needs a
+  reachable PostgreSQL, such as `deploy/platformops-postgres`.
 - Depends on the bundle schema from `define-request-bundle-and-approval-receipt`.
 - Out of scope: syncing with the org (`build-org-connector`), encryption at
   rest beyond file permissions, and shared multi-user local databases.
