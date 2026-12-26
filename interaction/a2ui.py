@@ -33,7 +33,7 @@ from gateway.organization_onboarding import ActiveOrganization
 from gateway.schemas import IntakeDecision
 from interaction.agui import hitl_event_to_interrupt
 from interaction.dynamic_ui import DynamicCardSpec, DynamicChoice, compile_dynamic_card
-from interaction.events import HITLEvent, HITLEventKind, PlatformOpsEvent
+from interaction.events import EventKind, HITLEvent, HITLEventKind, PlatformOpsEvent
 
 A2UI_VERSION = "v0.9"
 BASIC_CATALOG_ID = "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"
@@ -167,6 +167,8 @@ def platformops_event_to_a2ui_messages(event: PlatformOpsEvent) -> list[dict[str
     (e.g. route on an unsupported intent) are omitted rather than
     rendered as "route: None".
     """
+    if event.kind == EventKind.AGENT_MESSAGE:
+        return []  # prose only; no card
     surface_id = event.event_id
     field_components = [
         {"id": f"field-{key}", "component": "Text", "text": f"{key}: {event.payload[key]}"}

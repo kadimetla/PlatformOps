@@ -12,6 +12,7 @@ from typing import Any
 from gateway.approval import ApprovalRequest
 from gateway.schemas import IntakeDecision
 from interaction.events import (
+    EventKind,
     HITLEvent,
     HITLEventKind,
     HITLResponse,
@@ -78,6 +79,8 @@ def run_result_to_text(result: HITLEvent | PlatformOpsEvent) -> str:
     if isinstance(result, HITLEvent):
         return _message_for(result)
     payload = result.payload
+    if result.kind == EventKind.AGENT_MESSAGE:
+        return str(payload.get("text", ""))
     if payload.get("unsupported_reason"):
         return str(payload["unsupported_reason"])
     if payload.get("route"):

@@ -44,6 +44,8 @@ visible. Side effects outside the draft are limited to what a tool's authority
 class permits; `read`, `advise` and `propose` have none. The code written
 before this note records a provision turn even when a cap stopped the loop
 (`harness/agent_mode.py`); task 2.9 fixes that.
+*(Fixed 2026-12-25 for the cap and error cases: `AgentMode` records a turn only when
+the loop was not stopped. The snapshot itself still waits on the store, task 2.1.)*
 
 The model must support tool calling and structured output. The loop is driven
 by an interface that tests replace with a scripted fake (the repo's existing
@@ -170,6 +172,10 @@ The agent's output uses the existing event contracts: AG-UI text events for
 prose and A2UI surfaces for cards (form, findings, gate, plan). Findings carry
 "advice, not authorization". `interaction/` and `transports/` are not changed
 by this change except to drop the capability selection.
+*(Amended 2026-12-25: the agent's own prose needed an event kind. `EventKind.AGENT_MESSAGE`
+was added to `interaction/events.py`; it carries `{"text"}`, renders as the
+transcript line and no card, and `/runs` takes an `agent_mode` setting. No other
+event or surface changed.)*
 
 ### Transport
 **Decision 2026-12-25: the browser chat talks to the gateway over a WebSocket

@@ -37,6 +37,8 @@ class EventKind(str, Enum):
     EXECUTION_STARTED = "execution.started"
     EXECUTION_PROGRESS = "execution.progress"
     EXECUTION_COMPLETED = "execution.completed"
+    # The ops agent's own text, when it answers without calling a tool.
+    AGENT_MESSAGE = "agent.message"
 
 
 class PlatformOpsEvent(BaseModel):
