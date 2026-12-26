@@ -1,0 +1,331 @@
+{
+  "steps": [
+    {
+      "events": [
+        {
+          "runId": "run-1",
+          "threadId": "thread-1",
+          "type": "RUN_STARTED"
+        },
+        {
+          "messageId": "run-1-text",
+          "role": "assistant",
+          "type": "TEXT_MESSAGE_START"
+        },
+        {
+          "delta": "Which hostname should serve the frontend?",
+          "messageId": "run-1-text",
+          "type": "TEXT_MESSAGE_CONTENT"
+        },
+        {
+          "messageId": "run-1-text",
+          "type": "TEXT_MESSAGE_END"
+        },
+        {
+          "name": "a2ui.createSurface",
+          "type": "CUSTOM",
+          "value": {
+            "createSurface": {
+              "catalogId": "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json",
+              "surfaceId": "<id-1>"
+            },
+            "version": "v0.9"
+          }
+        },
+        {
+          "name": "a2ui.updateComponents",
+          "type": "CUSTOM",
+          "value": {
+            "updateComponents": {
+              "components": [
+                {
+                  "child": "content",
+                  "component": "Card",
+                  "id": "root"
+                },
+                {
+                  "children": [
+                    "title",
+                    "message",
+                    "help-0",
+                    "help-1",
+                    "help-2",
+                    "help-3",
+                    "help-4"
+                  ],
+                  "component": "Column",
+                  "id": "content"
+                },
+                {
+                  "component": "Text",
+                  "id": "title",
+                  "text": "Input needed",
+                  "variant": "h3"
+                },
+                {
+                  "component": "Text",
+                  "id": "message",
+                  "text": "Which hostname should serve the frontend?"
+                },
+                {
+                  "component": "Text",
+                  "id": "help-0",
+                  "text": "Need help with these details?"
+                },
+                {
+                  "component": "Text",
+                  "id": "help-1",
+                  "text": "Built frontend package: where your compiled website files are stored, for example s3://releases/invoices-ui.tar.gz."
+                },
+                {
+                  "component": "Text",
+                  "id": "help-2",
+                  "text": "Website address: the domain users should open, for example invoices.dev.example.com."
+                },
+                {
+                  "component": "Text",
+                  "id": "help-3",
+                  "text": "If you do not have a custom domain yet, say: use the generated CloudFront URL for now."
+                },
+                {
+                  "component": "Text",
+                  "id": "help-4",
+                  "text": "If you only have source code, say where it is, for example: GitHub repo org/invoices-ui on branch main."
+                }
+              ],
+              "surfaceId": "<id-1>"
+            },
+            "version": "v0.9"
+          }
+        },
+        {
+          "outcome": {
+            "interrupts": [
+              {
+                "id": "<id-1>",
+                "message": "Which hostname should serve the frontend?",
+                "metadata": {
+                  "platformops": {
+                    "payload": {
+                      "approval_required": false,
+                      "clarification_questions": [
+                        {
+                          "choices": [],
+                          "field": "application_request",
+                          "question": "Which hostname should serve the frontend?"
+                        }
+                      ],
+                      "evidence": [],
+                      "intent": null,
+                      "mutation_requested": false,
+                      "ready_to_route": false,
+                      "route": null,
+                      "unsupported_reason": null
+                    },
+                    "request_id": "thread-1",
+                    "resume_mode": "reinvoke",
+                    "status": "pending"
+                  }
+                },
+                "reason": "clarification.required",
+                "responseSchema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "selected_choice": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            ],
+            "type": "interrupt"
+          },
+          "runId": "run-1",
+          "threadId": "thread-1",
+          "type": "RUN_FINISHED"
+        }
+      ],
+      "name": "request",
+      "request": {
+        "context": [],
+        "forwardedProps": {
+          "scope": "aiq:it/invoices/dev"
+        },
+        "messages": [
+          {
+            "content": "deploy invoices",
+            "id": "msg-1",
+            "role": "user"
+          }
+        ],
+        "runId": "run-1",
+        "state": {},
+        "threadId": "thread-1",
+        "tools": []
+      },
+      "status": 200
+    },
+    {
+      "events": [
+        {
+          "runId": "run-2",
+          "threadId": "thread-1",
+          "type": "RUN_STARTED"
+        },
+        {
+          "messageId": "run-2-text",
+          "role": "assistant",
+          "type": "TEXT_MESSAGE_START"
+        },
+        {
+          "delta": "Routed to provision.",
+          "messageId": "run-2-text",
+          "type": "TEXT_MESSAGE_CONTENT"
+        },
+        {
+          "messageId": "run-2-text",
+          "type": "TEXT_MESSAGE_END"
+        },
+        {
+          "name": "a2ui.createSurface",
+          "type": "CUSTOM",
+          "value": {
+            "createSurface": {
+              "catalogId": "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json",
+              "surfaceId": "<id-2>"
+            },
+            "version": "v0.9"
+          }
+        },
+        {
+          "name": "a2ui.updateComponents",
+          "type": "CUSTOM",
+          "value": {
+            "updateComponents": {
+              "components": [
+                {
+                  "children": [
+                    "field-intent",
+                    "field-route",
+                    "field-ready_to_route",
+                    "field-mutation_requested",
+                    "field-approval_required"
+                  ],
+                  "component": "Column",
+                  "id": "root"
+                },
+                {
+                  "component": "Text",
+                  "id": "field-intent",
+                  "text": "intent: provision"
+                },
+                {
+                  "component": "Text",
+                  "id": "field-route",
+                  "text": "route: provision"
+                },
+                {
+                  "component": "Text",
+                  "id": "field-ready_to_route",
+                  "text": "ready_to_route: True"
+                },
+                {
+                  "component": "Text",
+                  "id": "field-mutation_requested",
+                  "text": "mutation_requested: True"
+                },
+                {
+                  "component": "Text",
+                  "id": "field-approval_required",
+                  "text": "approval_required: False"
+                }
+              ],
+              "surfaceId": "<id-2>"
+            },
+            "version": "v0.9"
+          }
+        },
+        {
+          "outcome": {
+            "type": "success"
+          },
+          "result": {
+            "application_request": {
+              "frontend_artifact_uri": "s3://releases/invoices-ui.tar.gz",
+              "frontend_hostname": "invoices.dev.example.com",
+              "profile_id": "aws-static-web",
+              "scope": {
+                "bu": "it",
+                "org": "aiq",
+                "project": "invoices",
+                "workspace": "dev"
+              }
+            },
+            "approval_required": false,
+            "intent": "provision",
+            "mutation_requested": true,
+            "profile_id": "aws-static-web",
+            "ready_to_route": true,
+            "route": "provision",
+            "scope": {
+              "bu": "it",
+              "org": "aiq",
+              "project": "invoices",
+              "workspace": "dev"
+            }
+          },
+          "runId": "run-2",
+          "threadId": "thread-1",
+          "type": "RUN_FINISHED"
+        }
+      ],
+      "name": "answer",
+      "request": {
+        "context": [],
+        "forwardedProps": {},
+        "messages": [],
+        "resume": [
+          {
+            "interruptId": "<id-1>",
+            "payload": {
+              "value": "invoices.dev.example.com"
+            },
+            "status": "resolved"
+          }
+        ],
+        "runId": "run-2",
+        "state": {},
+        "threadId": "thread-1",
+        "tools": []
+      },
+      "status": 200
+    },
+    {
+      "events": [],
+      "name": "answer-repeated",
+      "request": {
+        "context": [],
+        "forwardedProps": {},
+        "messages": [],
+        "resume": [
+          {
+            "interruptId": "<id-1>",
+            "payload": {
+              "value": "invoices.dev.example.com"
+            },
+            "status": "resolved"
+          }
+        ],
+        "runId": "run-2",
+        "state": {},
+        "threadId": "thread-1",
+        "tools": []
+      },
+      "status": 400
+    }
+  ]
+}
