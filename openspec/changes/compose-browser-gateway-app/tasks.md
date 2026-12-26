@@ -43,12 +43,13 @@
 
 ## 3. Public confirmation endpoints
 
-- [ ] 3.1 Introduce the single verification-link construction boundary before
+- [x] 3.1 Introduce the single verification-link construction boundary before
   adding delivery implementations. It SHALL produce a login-page URL with the
   opaque token in its fragment, never a query or path; verify fake delivery
   receives that fragment-only link and diagnostics/log redaction never records
   it. (`VerificationEmailDelivery` currently accepts only `email` and `token`,
   so no current link builder can be relied on.)
+  *(`gateway/auth/verification_links.py`: `build_verification_link` and `LinkingVerificationDelivery`, which implements `VerificationEmailDelivery` over a link sender so no adapter builds a URL. Not wired into the factory yet; that is 3b.3.)* — evidence: `tests/gateway/auth/test_verification_links.py::test_the_token_is_only_in_the_fragment_of_the_login_page`, `::test_delivery_hands_the_adapter_a_finished_fragment_only_link`, `::test_a_token_that_would_not_survive_a_fragment_is_refused`, `::test_a_delivery_failure_keeps_the_generic_response_and_records_no_link_token_or_address`, `::test_the_real_service_delivers_a_link_whose_token_confirms_the_attempt`
 - [ ] 3.2 Add `POST /auth/confirmation/intent` and `/confirm` over the existing
   `LoginConfirmationHandler`; verify they accept a body token only, cookie set,
   body limited to `subject` + `csrf_proof`, no-store caching, generic failure
@@ -73,9 +74,10 @@
 
 ## 3b. Verification email delivery (Amendment 2026-12-20)
 
-- [ ] 3b.1 Add the console adapter for development behind the link-construction
+- [x] 3b.1 Add the console adapter for development behind the link-construction
   boundary from 3.1; verify it prints only the fragment-only link and refuses
   `PLATFORMOPS_ENVIRONMENT=production`.
+  *(`ConsoleLinkSender` writes to stderr, never stdout; it refuses production when constructed, so startup fails before any link can be written. Selecting it from settings is 3b.3.)* — evidence: `tests/gateway/auth/test_verification_links.py::test_the_console_adapter_prints_only_the_link_and_not_the_address`, `::test_the_console_adapter_refuses_production_before_writing_anything`, `::test_the_console_adapter_defaults_to_stderr_not_stdout`
 - [ ] 3b.2 Add the standard-library SMTP adapter requiring TLS with credentials
   from the key provider; verify plaintext connections are refused and no
   address, token or link appears in logs or diagnostics.
