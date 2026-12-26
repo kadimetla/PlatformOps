@@ -5,9 +5,19 @@
 - [ ] 1.1 Define frozen gateway settings parsed from the environment; verify
   missing/malformed values and production + local-key combinations stop startup
   and that importing the module opens no connection.
+  *(Partly done 2026-12-25, not ticked: `gateway/settings.py` covers the database URL,
+  the browser origin, the CSRF HMAC key, the environment and the agent-mode flag, with
+  tests; the session audience and lifetime, the registration-token HMAC key and the
+  key-provider choice are still open and land with 1.3 and 1.4. Evidence so far:
+  `tests/gateway/test_settings.py`, `tests/transports/test_gateway_app.py`.)*
 - [ ] 1.2 Add the app factory and a `uvicorn --factory` entry point wiring the
   authenticator, session issuer, actor resolver, and only the configured
   command handlers; verify an unconfigured workflow returns 404 from `/commands`.
+  *(Partly done 2026-12-25, not ticked: `transports/gateway_app.py` is a
+  `uvicorn --factory` entry point that wires the authenticator and refuses to start on a bad
+  setting, an unreachable or unmigrated database, or a development key in production, and
+  `/commands` is absent. The session issuer is not wired and the actor resolver resolves
+  nobody until 2.1 lands. Evidence: `tests/transports/test_gateway_app.py`.)*
 
 - [ ] 1.3 (Amendment 2026-12-20) Add settings for the trusted-proxy CIDR list,
   a bounded session lifetime, the verification-delivery adapter, and the key

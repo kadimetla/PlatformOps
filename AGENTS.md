@@ -217,6 +217,9 @@ Flag it separately instead.
 - OpenSpec: `openspec list` (status), `openspec validate <change> --strict`,
   `openspec archive <change> --yes`
 - Local database for development: `deploy/platformops-postgres/README.md`
+- Serve the gateway: `python -m transports.gateway_app migrate`, then
+  `uvicorn --factory transports.gateway_app:create_gateway_app`; required
+  environment is listed in `transports/gateway_app.py`
 - *Corrected 2026-12-20: workflows exist and run under test; the browser
   gateway cannot yet be served end to end until `compose-browser-gateway-app`
   lands (M0 in `docs/ROADMAP.md`).*
