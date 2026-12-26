@@ -119,7 +119,7 @@ token claim.
 ## What changes when this settles
 | Area | Change |
 |---|---|
-| New OpenSpec change | `build-ops-agent` (written 2026-12-24, 0/39): the agent, the tool registry, the state store |
+| New OpenSpec change | `build-ops-agent` (written 2026-12-24; see the roadmap for progress): the agent, the tool registry, the state store |
 | `build-capability-picker` | **Done 2026-12-25:** parked; its state-store, one-run and live re-check tasks live in `build-ops-agent` sections 2 and 3 |
 | `build-guided-provision-conversation` | **Done 2026-12-25:** amended into the provision sub-agent's spec |
 | `build-workflow-chat-ui` | **Done 2026-12-25** except the mock: picker requirement removed, task 1.6 parked, task 0.3 is a WebSocket `AbstractAgent`; `mockup/flows.html` still shows the picker |
