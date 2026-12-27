@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Mapping
 from urllib.parse import urlsplit
 
+from gateway.auth.client_source import Network, parse_trusted_proxy_cidrs
 from gateway.browser_sessions import _decode_base64url_secret
 
 _ENVIRONMENTS = ("local", "production")
@@ -106,6 +107,7 @@ class GatewaySettings:
     browser_origin: str
     csrf_hmac_key: bytes = field(repr=False)
     agent_mode: bool
+    trusted_proxy_cidrs: tuple[Network, ...] = ()
 
     @property
     def database_label(self) -> str:
@@ -123,4 +125,5 @@ class GatewaySettings:
             browser_origin=_read_origin(env, environment),
             csrf_hmac_key=_read_key(env, "PLATFORMOPS_CSRF_HMAC_KEY"),
             agent_mode=_read_bool(env, "PLATFORMOPS_AGENT_MODE", False),
+            trusted_proxy_cidrs=parse_trusted_proxy_cidrs(env.get("PLATFORMOPS_TRUSTED_PROXY_CIDRS")),
         )
