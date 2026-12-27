@@ -87,11 +87,12 @@
 
 ## 3c. Shared, proxy-aware abuse controls (Amendment 2026-12-20)
 
-- [ ] 3c.1 Add `gateway/auth/migrations/003_registration_rate_events.sql` and a
+- [x] 3c.1 Add `gateway/auth/migrations/003_registration_rate_events.sql` and a
   PostgreSQL `RegistrationRateLimiter` with per-email and per-source limits and
   retention purge; verify limits hold across a simulated restart and across two
   limiter instances (database tests skip without `PLATFORMOPS_DATABASE_URL`;
   a fake-connection unit test always runs).
+  *(`gateway/auth/rate_limit_postgres.py` and `migrations/003_registration_rate_events.sql`. The check and insert run in one transaction under advisory locks on the email and source keys, so 12 simultaneous requests let exactly 3 through; the email is stored as a keyed digest; events older than the window are deleted on each call. Run against the compose PostgreSQL 2026-12-26: 12 tests passed, repeat runs stable. Not wired yet: `migrate` and the factory do not apply 003 or build this limiter until `/login` is wired in (3b.3), and `_require_migrated` still checks only 001 and 002.)* — evidence: `tests/gateway/auth/test_postgres_rate_limiter.py::test_it_locks_then_purges_then_counts_then_inserts_in_that_order`, `::test_the_address_is_never_stored_or_sent_in_the_clear`, `::test_a_denied_request_records_nothing`, `::test_the_stored_digest_depends_on_the_key`, and with a database `::test_limits_hold_across_two_instances_and_a_simulated_restart`, `::test_concurrent_requests_cannot_exceed_the_limit`, `::test_the_per_source_limit_holds_across_different_emails`, `::test_expired_events_are_purged_and_the_email_is_stored_only_as_a_digest`
 - [ ] 3c.2 Derive the `/login` source from the trusted-proxy policy: peer
   address unless the peer is a trusted proxy, then the right-most untrusted
   `X-Forwarded-For` entry; verify a spoofed header from an untrusted peer is
