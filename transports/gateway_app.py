@@ -14,8 +14,10 @@ PostgreSQL is required in local development and production (decided
 Environment: PLATFORMOPS_DATABASE_URL, PLATFORMOPS_BROWSER_ORIGIN,
 PLATFORMOPS_CSRF_HMAC_KEY and, outside production,
 PLATFORMOPS_BROWSER_SESSION_LOCAL_SIGNING_KEY are required (base64url keys of at
-least 32 bytes). PLATFORMOPS_ENVIRONMENT (local|production, default local) and
-PLATFORMOPS_AGENT_MODE (true|false, default false) are optional. The model comes
+least 32 bytes). PLATFORMOPS_ENVIRONMENT (local|production, default local),
+PLATFORMOPS_AGENT_MODE (true|false, default false) and
+PLATFORMOPS_TRUSTED_PROXY_CIDRS (comma-separated CIDRs of proxies that may speak
+for a client; unset trusts none) are optional. The model comes
 from PLATFORMOPS_MODEL and PLATFORMOPS_LITELLM_API_BASE as before.
 
 Runtime actors come from the PostgreSQL account tables with empty grants. Not
@@ -107,6 +109,7 @@ def create_gateway_app(
                 PostgresBrowserRuntimeActorStore(connection)
             ),
             agent_mode=settings.agent_mode,
+            trusted_proxies=settings.trusted_proxy_cidrs,
         )
     except BaseException:
         connection.close()

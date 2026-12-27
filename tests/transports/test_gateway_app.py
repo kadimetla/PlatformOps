@@ -186,6 +186,28 @@ def test_agent_mode_comes_from_the_environment_and_defaults_to_the_router(caplog
     assert any("ops agent mode: agent" in m for m in messages)
 
 
+def test_the_trusted_proxy_setting_reaches_the_served_app(monkeypatch):
+    seen = []
+    real = gateway_app.create_app
+    monkeypatch.setattr(gateway_app, "create_app",
+                        lambda **kw: seen.append(kw["trusted_proxies"]) or real(**kw))
+
+    _app()
+    _app(_env(PLATFORMOPS_TRUSTED_PROXY_CIDRS="10.0.0.0/8"))
+
+    assert [[str(n) for n in nets] for nets in seen] == [[], ["10.0.0.0/8"]]
+
+
+def test_a_malformed_trusted_proxy_setting_stops_the_factory_before_any_connection():
+    spy = _Spy()
+
+    with pytest.raises(ValueError, match="PLATFORMOPS_TRUSTED_PROXY_CIDRS"):
+        create_gateway_app(_env(PLATFORMOPS_TRUSTED_PROXY_CIDRS="10.0.0.5/8"), connect=spy,
+                           model_factory=lambda: _DirectFake())
+
+    assert spy.calls == []
+
+
 def test_the_model_is_built_once_at_startup_and_not_at_import():
     built = []
 

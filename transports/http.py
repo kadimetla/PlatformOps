@@ -43,6 +43,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import ValidationError
 
+from gateway.auth.client_source import Network, client_source
 from gateway.auth.sessions import ActorSession
 from gateway.browser_runtime_actor import (
     BrowserRuntimeActorResolutionError,
@@ -202,6 +203,7 @@ def create_app(
     actor_resolver: BrowserRuntimeActorResolver,
     command_router: ControlPlaneCommandRouter | None = None,
     agent_mode: bool = False,
+    trusted_proxies: tuple[Network, ...] = (),
 ) -> FastAPI:
     """Everything is injected so tests supply a fake model, an in-memory
     session repository, and an in-memory actor store. Browser auth yields a
@@ -343,9 +345,13 @@ def create_app(
             else:
                 principal = await authenticate(request)
             try:
-                # Use only the direct peer address. Forwarded headers are not
-                # trusted until explicit proxy configuration is introduced.
-                source = request.client.host if request.client is not None else None
+                # Only a configured trusted proxy may speak for a client; with
+                # none configured the source is the direct peer.
+                source = client_source(
+                    request.client.host if request.client is not None else None,
+                    ",".join(request.headers.getlist("x-forwarded-for")),
+                    trusted_proxies,
+                )
                 outcome = await command_router.dispatch(
                     command, payload, principal=principal, source=source,
                 )

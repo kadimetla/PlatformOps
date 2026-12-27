@@ -123,3 +123,16 @@ def test_importing_the_module_reads_no_environment_and_opens_nothing():
     import importlib, gateway.settings as module
 
     importlib.reload(module)  # would raise if import parsed the environment or connected
+
+
+def test_trusted_proxies_default_to_none_and_are_parsed_when_set():
+    assert GatewaySettings.from_environment(_env()).trusted_proxy_cidrs == ()
+
+    settings = GatewaySettings.from_environment(_env(PLATFORMOPS_TRUSTED_PROXY_CIDRS="10.0.0.0/8"))
+
+    assert [str(n) for n in settings.trusted_proxy_cidrs] == ["10.0.0.0/8"]
+
+
+def test_a_malformed_trusted_proxy_setting_stops_startup():
+    with pytest.raises(ValueError, match="PLATFORMOPS_TRUSTED_PROXY_CIDRS"):
+        GatewaySettings.from_environment(_env(PLATFORMOPS_TRUSTED_PROXY_CIDRS="10.0.0.5/8"))
