@@ -35,9 +35,10 @@
 - [x] 3.5 Adapt guest-router outcomes to allow-listed AG-UI/A2UI chat surfaces;
   verify the login surface contains no JWT, cookie, CSRF proof, magic-link
   token, organization, target, provider, or authorization data.
-- [ ] 3.6 Define a strict public in-chat login-submission command containing
+- [x] 3.6 Define a strict public in-chat login-submission command containing
   only email; verify route, organization, target, provider, role, grant,
   credential, token, cookie, and CSRF fields are rejected.
+  *(No new code: the command is the existing `LoginCommand` in `gateway/login_registration_handler.py` (`extra="forbid"`, one `email` field of 1 to 320 characters), reached by `/login` over `/commands`. This task is the proof, 30 field names in many spellings plus malformed emails. Two layers reject: a shared substring denylist in `transports/http.py` that names the key, and the strict allow-list model behind it. Removing the denylist changes nothing, since the model alone rejects every case; removing the model fails 19 to 22 tests. Not done: nothing serves the guest chat surface to an unauthenticated browser yet, which is 3.7.)* — evidence: `tests/transports/test_http_login_submission.py::test_an_authority_bearing_field_is_rejected_and_nothing_starts`, `::test_a_missing_or_malformed_email_is_rejected_and_nothing_starts`, `::test_a_valid_email_still_works_without_any_session_and_after_rejections`, `::test_the_handler_itself_refuses_extra_fields_so_it_is_safe_without_the_http_check`
 - [ ] 3.7 After `unify-browser-agui-control-plane` browser `/runs` migration,
   route guest `/login` and the login-submit action through the existing
   registration handler; verify no authenticated principal is required for this
