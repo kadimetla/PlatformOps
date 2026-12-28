@@ -40,8 +40,8 @@ from typing import Any, AsyncIterator
 import ag_ui.core as ag_ui
 from ag_ui.encoder import EventEncoder
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import StreamingResponse
-from pydantic import ValidationError
+from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from gateway.auth.client_source import Network, client_source
 from gateway.auth.sessions import ActorSession
@@ -50,6 +50,7 @@ from gateway.browser_runtime_actor import (
     BrowserRuntimeActorResolver,
 )
 from gateway.browser_sessions import BrowserSessionAuthenticator
+from gateway.login_confirmation_handler import LoginConfirmationHandler
 from gateway.command_router import (
     CommandRouteUnavailable,
     ControlPlaneCommandRouter,
@@ -196,6 +197,55 @@ def _find_authority_key(value: Any) -> str | None:
     return None
 
 
+class _ConfirmationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    token: str = Field(min_length=1, max_length=512)
+
+
+_NO_STORE = {"Cache-Control": "no-store"}
+
+
+def _confirmation_refusal(status_code: int, detail: str) -> JSONResponse:
+    # One fixed body per status: nothing the caller sent is echoed back.
+    return JSONResponse({"detail": detail}, status_code=status_code, headers=_NO_STORE)
+
+
+def _register_confirmation_routes(
+    app: FastAPI, authenticator: BrowserSessionAuthenticator, confirmation: LoginConfirmationHandler
+) -> None:
+    """Passwordless confirmation. The token is accepted only in a same-origin
+    POST body, never in a path or query, and there is no GET, so a mail scanner
+    that follows the link cannot inspect or consume it."""
+
+    async def read_token(request: Request) -> tuple[str | None, JSONResponse | None]:
+        if not authenticator.has_expected_origin(request.headers.get("origin")):
+            return None, _confirmation_refusal(403, "request not permitted")
+        try:
+            return _ConfirmationRequest.model_validate(await request.json()).token, None
+        except ValueError:  # bad JSON and pydantic's ValidationError alike
+            return None, _confirmation_refusal(400, "invalid request")
+
+    @app.post("/auth/confirmation/intent")
+    async def confirmation_intent(request: Request) -> JSONResponse:
+        token, refusal = await read_token(request)
+        if refusal is not None:
+            return refusal
+        return JSONResponse(confirmation.inspect_intent(token).model_dump(), headers=_NO_STORE)
+
+    @app.post("/auth/confirmation/confirm")
+    async def confirmation_confirm(request: Request) -> JSONResponse:
+        token, refusal = await read_token(request)
+        if refusal is not None:
+            return refusal
+        confirmed = confirmation.confirm(token)
+        if confirmed is None:
+            # Invalid, expired and consumed are indistinguishable by design.
+            return _confirmation_refusal(400, "confirmation failed")
+        response = JSONResponse(confirmed.body.model_dump(), headers=_NO_STORE)
+        response.headers["set-cookie"] = confirmed.set_cookie.as_header()
+        return response
+
+
 def create_app(
     *,
     model: Any,
@@ -204,6 +254,7 @@ def create_app(
     command_router: ControlPlaneCommandRouter | None = None,
     agent_mode: bool = False,
     trusted_proxies: tuple[Network, ...] = (),
+    confirmation: LoginConfirmationHandler | None = None,
 ) -> FastAPI:
     """Everything is injected so tests supply a fake model, an in-memory
     session repository, and an in-memory actor store. Browser auth yields a
@@ -234,6 +285,9 @@ def create_app(
     @app.get("/info")
     async def info() -> dict[str, Any]:
         return {"agentId": "platformops", "protocol": "ag-ui"}
+
+    if confirmation is not None:
+        _register_confirmation_routes(app, authenticator, confirmation)
 
     @app.post("/runs")
     async def runs(
