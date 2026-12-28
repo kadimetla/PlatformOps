@@ -12,6 +12,7 @@ export default defineConfig({
       "/runs": "http://localhost:8000",
       "/info": "http://localhost:8000",
       "/commands": "http://localhost:8000",
+      "/auth": "http://localhost:8000",
     },
   },
 });
