@@ -10,6 +10,7 @@ from gateway.settings import GatewaySettings
 
 _PASSWORD = "s3cr3t-db-pass"
 _KEY = base64.urlsafe_b64encode(b"k" * 32).decode()
+_REGISTRATION = base64.urlsafe_b64encode(b"r" * 32).decode()
 
 
 def _env(**overrides):
@@ -17,6 +18,7 @@ def _env(**overrides):
         "PLATFORMOPS_DATABASE_URL": f"postgresql://platformops:{_PASSWORD}@localhost:5432/platformops_dev",
         "PLATFORMOPS_BROWSER_ORIGIN": "http://localhost:5173",
         "PLATFORMOPS_CSRF_HMAC_KEY": _KEY,
+        "PLATFORMOPS_REGISTRATION_HMAC_KEY": _REGISTRATION,
     }
     env.update(overrides)
     return {k: v for k, v in env.items() if v is not None}
@@ -136,3 +138,23 @@ def test_trusted_proxies_default_to_none_and_are_parsed_when_set():
 def test_a_malformed_trusted_proxy_setting_stops_startup():
     with pytest.raises(ValueError, match="PLATFORMOPS_TRUSTED_PROXY_CIDRS"):
         GatewaySettings.from_environment(_env(PLATFORMOPS_TRUSTED_PROXY_CIDRS="10.0.0.5/8"))
+
+
+def test_the_registration_key_is_required_sized_and_never_shown():
+    with pytest.raises(ValueError, match="PLATFORMOPS_REGISTRATION_HMAC_KEY"):
+        GatewaySettings.from_environment(_env(PLATFORMOPS_REGISTRATION_HMAC_KEY=None))
+    with pytest.raises(ValueError, match="PLATFORMOPS_REGISTRATION_HMAC_KEY"):
+        GatewaySettings.from_environment(_env(PLATFORMOPS_REGISTRATION_HMAC_KEY="c2hvcnQ"))
+
+    settings = GatewaySettings.from_environment(_env())
+
+    assert settings.registration_hmac_key == b"r" * 32
+    assert settings.registration_hmac_key != settings.csrf_hmac_key
+    assert _REGISTRATION not in repr(settings) and _KEY not in repr(settings)
+
+
+def test_the_delivery_adapter_defaults_to_console_and_an_unknown_one_stops_startup():
+    assert GatewaySettings.from_environment(_env()).verification_delivery == "console"
+
+    with pytest.raises(ValueError, match="PLATFORMOPS_VERIFICATION_DELIVERY"):
+        GatewaySettings.from_environment(_env(PLATFORMOPS_VERIFICATION_DELIVERY="carrier-pigeon"))

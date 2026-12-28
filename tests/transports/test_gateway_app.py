@@ -15,14 +15,19 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
+from gateway.auth.postgres import PostgresUserRegistrationRepository
+from gateway.auth.rate_limit_postgres import PostgresRegistrationRateLimiter
+from gateway.auth.verification_links import LinkingVerificationDelivery
+from gateway.login_confirmation_handler import LoginConfirmationHandler
 from tests.transports.test_http import _DirectFake
 from transports import gateway_app
 from transports.gateway_app import create_gateway_app, migrate
 
 _PASSWORD = "s3cr3t-db-pass"
 _KEY = base64.urlsafe_b64encode(b"k" * 32).decode()
+_REGISTRATION = base64.urlsafe_b64encode(b"r" * 32).decode()  # distinct, so a swapped key is visible
 _SIGNING = base64.urlsafe_b64encode(b"s" * 32).decode()
-_MIGRATED = ("001_user_registration", "002_browser_sessions")
+_MIGRATED = ("001_user_registration", "002_browser_sessions", "003_registration_rate_events")
 
 
 def _env(**overrides):
@@ -30,6 +35,7 @@ def _env(**overrides):
         "PLATFORMOPS_DATABASE_URL": f"postgresql://platformops:{_PASSWORD}@localhost:5432/platformops_dev",
         "PLATFORMOPS_BROWSER_ORIGIN": "http://localhost:5173",
         "PLATFORMOPS_CSRF_HMAC_KEY": _KEY,
+        "PLATFORMOPS_REGISTRATION_HMAC_KEY": _REGISTRATION,
         "PLATFORMOPS_BROWSER_SESSION_LOCAL_SIGNING_KEY": _SIGNING,
     }
     env.update(overrides)
@@ -103,10 +109,104 @@ def test_a_configured_app_answers_info_from_the_factory():
     assert response.json() == {"agentId": "platformops", "protocol": "ag-ui"}
 
 
-def test_an_unconfigured_command_is_absent_not_stubbed():
+def test_only_login_is_registered_with_the_command_router_and_confirmation_is_served(monkeypatch):
+    seen = {}
+    real = gateway_app.create_app
+    monkeypatch.setattr(gateway_app, "create_app", lambda **kw: seen.update(kw) or real(**kw))
+
+    _app()
+
+    assert isinstance(seen["confirmation"], LoginConfirmationHandler)
+    assert sorted(seen["command_router"]._handlers) == ["login_registration"]
+
+
+def test_the_registration_service_is_built_from_postgresql_the_console_adapter_and_the_link_boundary(monkeypatch):
+    seen = {}
+    real = gateway_app.RegistrationService
+    monkeypatch.setattr(gateway_app, "RegistrationService", lambda **kw: seen.update(kw) or real(**kw))
+
+    _app()
+
+    assert isinstance(seen["attempts"], PostgresUserRegistrationRepository)
+    assert seen["users"] is seen["attempts"]
+    assert isinstance(seen["rate_limiter"], PostgresRegistrationRateLimiter)
+    assert isinstance(seen["delivery"], LinkingVerificationDelivery)
+    assert seen["diagnostics"] is not None
+    assert seen["token_hmac_key"] == b"r" * 32
+    # A different purpose gets a different key, derived and not reused.
+    assert seen["rate_limiter"]._key != seen["token_hmac_key"]
+
+
+def test_the_served_link_points_at_the_configured_origin_and_is_written_by_the_console_adapter(monkeypatch, capsys):
+    senders = []
+    real = gateway_app.ConsoleLinkSender
+    monkeypatch.setattr(gateway_app, "ConsoleLinkSender", lambda *a, **kw: senders.append(a) or real(*a, **kw))
+
+    _app()
+
+    assert senders == [("local",)]
+
+
+def test_production_with_the_console_adapter_stops_startup_and_closes_the_connection(monkeypatch):
+    # Get past the key provider, which refuses production first, to reach the adapter.
+    from gateway.browser_sessions import BrowserSessionSigningKey, StaticBrowserSessionSigningKeyProvider
+
+    monkeypatch.setattr(
+        gateway_app.LocalEnvironmentBrowserSessionSigningKeyProvider, "from_environment",
+        classmethod(lambda cls, env: StaticBrowserSessionSigningKeyProvider(
+            BrowserSessionSigningKey(key_id="k", secret=b"s" * 32))),
+    )
+    spy = _Spy()
+
+    with pytest.raises(RuntimeError, match="not allowed in production"):
+        create_gateway_app(_env(PLATFORMOPS_ENVIRONMENT="production", PLATFORMOPS_BROWSER_ORIGIN="https://platformops.example"),
+                           connect=spy, model_factory=_DirectFake)
+
+    assert spy.connection.closed
+
+
+def test_a_missing_registration_key_stops_startup_before_any_connection():
+    spy = _Spy()
+
+    with pytest.raises(ValueError, match="PLATFORMOPS_REGISTRATION_HMAC_KEY"):
+        create_gateway_app(_env(PLATFORMOPS_REGISTRATION_HMAC_KEY=None), connect=spy, model_factory=_DirectFake)
+
+    assert spy.calls == []
+
+
+def test_an_unknown_delivery_adapter_stops_startup_before_any_connection():
+    spy = _Spy()
+
+    with pytest.raises(ValueError, match="PLATFORMOPS_VERIFICATION_DELIVERY"):
+        create_gateway_app(_env(PLATFORMOPS_VERIFICATION_DELIVERY="carrier-pigeon"), connect=spy,
+                           model_factory=_DirectFake)
+
+    assert spy.calls == []
+
+
+def test_delivery_failures_are_logged_without_the_address_or_the_token(caplog):
+    diagnostics = gateway_app._LogDiagnostics()
+
+    with caplog.at_level(logging.WARNING, logger="platformops.gateway"):
+        diagnostics.record_delivery_failure(detail="OSError: [REDACTED]")
+
+    assert [r.getMessage() for r in caplog.records] == ["verification delivery failed: OSError: [REDACTED]"]
+
+
+def test_the_served_routes_are_an_explicit_list_so_no_route_can_issue_a_session_unreviewed():
     app, _ = _app()
 
-    assert TestClient(app).post("/commands", json={"command": "/provision"}).status_code == 404
+    served = {r.path: set(r.methods) for r in app.routes
+              if hasattr(r, "methods") and r.path not in {"/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc"}}
+
+    # Only the confirmation route sets a session cookie; adding any other route fails here.
+    assert served == {
+        "/info": {"GET"},
+        "/runs": {"POST"},
+        "/commands": {"POST"},
+        "/auth/confirmation/intent": {"POST"},
+        "/auth/confirmation/confirm": {"POST"},
+    }
 
 
 def test_runs_without_a_session_is_refused():
@@ -147,7 +247,10 @@ def test_a_missing_signing_key_stops_startup_before_any_connection():
     assert spy.calls == []
 
 
-@pytest.mark.parametrize("versions", [(), ("001_user_registration",), ("002_browser_sessions",)])
+@pytest.mark.parametrize("versions", [
+    (), ("001_user_registration",), ("002_browser_sessions",),
+    ("001_user_registration", "002_browser_sessions"),  # 003 missing: the limiter table
+])
 def test_an_unmigrated_database_stops_startup_says_how_to_migrate_and_closes_the_connection(versions):
     spy = _Spy(_FakeConnection(versions))
 
@@ -238,13 +341,13 @@ def test_actors_are_resolved_from_the_postgresql_store_over_the_same_connection(
     assert seen == [spy.connection]
 
 
-def test_migrate_applies_registration_before_browser_sessions():
+def test_migrate_applies_registration_then_browser_sessions_then_the_rate_events():
     spy = _Spy(_FakeConnection(versions=()))
 
     migrate(_env(), connect=spy)
 
     recorded = [params[0] for _, params in spy.connection.executed if params]
-    assert recorded == ["001_user_registration", "002_browser_sessions"]
+    assert recorded == ["001_user_registration", "002_browser_sessions", "003_registration_rate_events"]
     assert spy.connection.closed
 
 
@@ -343,4 +446,57 @@ def test_a_real_account_with_a_real_session_reaches_runs_and_gets_no_authorized_
         admin.execute("DELETE FROM auth_browser_sessions WHERE user_subject = %s", (subject,))
         admin.execute("DELETE FROM auth_verified_email_contacts WHERE user_subject = %s", (subject,))
         admin.execute("DELETE FROM auth_user_accounts WHERE subject = %s", (subject,))
+        admin.close()
+
+
+@pytest.mark.skipif(not os.environ.get("PLATFORMOPS_DATABASE_URL"), reason="needs PLATFORMOPS_DATABASE_URL")
+def test_a_user_signs_in_by_link_and_reaches_runs_through_the_real_factory(capsys):
+    import uuid
+    from urllib.parse import urlsplit
+
+    from langchain_core.messages import AIMessage
+
+    from tests.transports.test_http import _command_body, _run_input
+
+    database_url = os.environ["PLATFORMOPS_DATABASE_URL"]
+    env = _env(PLATFORMOPS_DATABASE_URL=database_url, PLATFORMOPS_AGENT_MODE="true")
+    migrate(env)
+    email = f"signin-{uuid.uuid4().hex[:10]}@example.com"
+    origin = {"origin": "http://localhost:5173"}
+    admin = psycopg.connect(database_url, autocommit=True)
+    admin.execute("DELETE FROM auth_registration_rate_events WHERE source = 'testclient'")
+    subject = None
+    try:
+        model = _DirectFake(
+            AIMessage(content="", tool_calls=[{"name": "provision", "args": {"request": "deploy invoices"}, "id": "p1"}]),
+            AIMessage(content="No target."),
+        )
+        client = TestClient(create_gateway_app(env, model_factory=lambda: model))
+
+        requested = client.post("/commands", json=_command_body("/login", {"email": email}), headers=origin)
+        link = next(l for l in reversed(capsys.readouterr().err.splitlines()) if "/login#token=" in l)
+        token = urlsplit(link).fragment.removeprefix("token=")
+        intent = client.post("/auth/confirmation/intent", json={"token": token}, headers=origin)
+        confirmed = client.post("/auth/confirmation/confirm", json={"token": token}, headers=origin)
+        subject = confirmed.json()["subject"]
+        replay = client.post("/auth/confirmation/confirm", json={"token": token}, headers=origin)
+        client.cookies.set("platformops_session", confirmed.headers["set-cookie"].split(";")[0].split("=", 1)[1])
+        signed_in = {**origin, "x-csrf-proof": confirmed.json()["csrf_proof"]}
+        run = client.post("/runs", json=_run_input(
+            "t1", "r1", text="deploy invoices", forwarded_props={"scope": "aiq:it/invoices/dev"}), headers=signed_in)
+        other = client.post("/commands", json=_command_body("/provision", {}), headers=signed_in)
+
+        assert requested.status_code == 200 and link.startswith("http://localhost:5173/login#token=")
+        assert intent.json() == {"valid": True}
+        assert confirmed.status_code == 200 and replay.status_code == 400
+        assert run.status_code == 200 and "target not found or not accessible" in run.text
+        assert '"ready_to_route":false' in run.text and '"approval_required":false' in run.text
+        assert other.status_code == 404
+    finally:
+        admin.execute("DELETE FROM auth_verification_attempts WHERE canonical_email = %s", (email,))
+        if subject:
+            admin.execute("DELETE FROM auth_browser_sessions WHERE user_subject = %s", (subject,))
+            admin.execute("DELETE FROM auth_verified_email_contacts WHERE user_subject = %s", (subject,))
+            admin.execute("DELETE FROM auth_user_accounts WHERE subject = %s", (subject,))
+        admin.execute("DELETE FROM auth_registration_rate_events WHERE source = 'testclient'")
         admin.close()

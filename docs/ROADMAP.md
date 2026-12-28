@@ -193,13 +193,13 @@ Not started as of this document.
 | Change | Tasks | Milestone |
 |---|---|---|
 | `build-login-schemas`, `build-intake-workflow`, `build-intake-dispatcher`, `build-agui-a2ui-transport`, `build-control-plane-command-router`, `build-user-registration`, `build-browser-session-auth`, `build-org-onboarding`, `build-organization-member-onboarding`, `build-cloud-provider-service`, `build-resource-scope-bootstrap` | all complete | Baseline (archive) |
-| `compose-browser-gateway-app` | 9/22 | M0 → Stage 2 |
+| `compose-browser-gateway-app` | 11/22 | M0 → Stage 2 |
 | `build-chat-workflow-context` | 5/16 | M1 → Stage 2 (3.8), then Stage 6 |
 | `deliver-browser-chat-foundation` | 0/13 | M1 → Stage 6 |
 | `build-chat-conversations` | 0/7 | M1 → Stage 6 |
 | `build-context-and-settings` | 0/11 | M1 → Stage 6 |
 | `build-ops-agent` | 5/45 | M1 (proposed 2026-12-24; WebSocket transport added 2026-12-25) → Stages 1, 4 and 6 |
-| `deliver-ops-agent-first-slice` | 9/22 | M1 (proposed 2026-12-25; first end-to-end slice, steps S0 to S5) → Stages 1 to 3 |
+| `deliver-ops-agent-first-slice` | 13/22 | M1 (proposed 2026-12-25; first end-to-end slice, steps S0 to S5) → Stages 1 to 3 |
 | `build-capability-picker` | 2/20 | parked 2026-12-25 |
 | `build-workflow-chat-ui` | 1/28 | M1 → Stage 6 |
 | `define-request-bundle-and-approval-receipt` | 0/13 | M2 → Stage 7 |

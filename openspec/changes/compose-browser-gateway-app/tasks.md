@@ -17,7 +17,10 @@
   `uvicorn --factory` entry point that wires the authenticator and refuses to start on a bad
   setting, an unreachable or unmigrated database, or a development key in production, and
   `/commands` is absent. The session issuer is not wired and the actor resolver resolves
-  nobody until 2.1 lands. Evidence: `tests/transports/test_gateway_app.py`.)*
+  nobody until 2.1 lands. Evidence: `tests/transports/test_gateway_app.py`.
+  Update 2026-12-28: the issuer, the actor store, `/login` and the confirmation routes are now
+  wired, so `/commands` serves `/login` only; other commands stay absent. Still open here:
+  the session lifetime, the key-provider choice and the production key provider (1.3, 1.4).)*
 
 - [ ] 1.3 (Amendment 2026-12-20) Add settings for the trusted-proxy CIDR list,
   a bounded session lifetime, the verification-delivery adapter, and the key
@@ -58,8 +61,9 @@
 - [ ] 3.3 Coordinate with `build-chat-workflow-context` task 3.8 for the login
   page fragment bridge: remove the fragment with `history.replaceState` before
   any confirmation request, then POST it only to the two same-origin routes.
-- [ ] 3.4 Verify an end-to-end fake flow: confirm -> cookie + proof -> `/runs`
+- [x] 3.4 Verify an end-to-end fake flow: confirm -> cookie + proof -> `/runs`
   authenticated -> provision fails closed for the empty-grant actor.
+  *(In-memory stores, no database, runs everywhere. The same flow through the real factory against the compose PostgreSQL passed on 2026-12-28; that test skips without `PLATFORMOPS_DATABASE_URL`.)* — evidence: `tests/transports/test_http_signin_flow.py::test_a_user_signs_in_by_link_and_provisioning_fails_closed_for_the_actor_with_no_grants`, `::test_without_confirming_the_link_nothing_is_authenticated`, `::test_a_proof_from_one_session_does_not_authenticate_another_users_cookie`
 
 ## 3a. Public login hardening
 
@@ -82,9 +86,10 @@
 - [ ] 3b.2 Add the standard-library SMTP adapter requiring TLS with credentials
   from the key provider; verify plaintext connections are refused and no
   address, token or link appears in logs or diagnostics.
-- [ ] 3b.3 Select the adapter from settings in the factory; verify a delivery
+- [x] 3b.3 Select the adapter from settings in the factory; verify a delivery
   failure keeps the generic pending response and is recorded without the
   address or token.
+  *(`transports/gateway_app.py` builds the registration service from the PostgreSQL repository and limiter, the link boundary and the console adapter chosen by `PLATFORMOPS_VERIFICATION_DELIVERY`, and registers `/login` and the confirmation routes; `migrate` and the startup check now include 003. `PLATFORMOPS_REGISTRATION_HMAC_KEY` is required, and the limiter's key is derived from it per purpose. Only the console adapter exists; SMTP is 3b.2.)* — evidence: `tests/transports/test_gateway_app.py::test_the_registration_service_is_built_from_postgresql_the_console_adapter_and_the_link_boundary`, `::test_the_served_link_points_at_the_configured_origin_and_is_written_by_the_console_adapter`, `::test_an_unknown_delivery_adapter_stops_startup_before_any_connection`, `::test_production_with_the_console_adapter_stops_startup_and_closes_the_connection`, `::test_delivery_failures_are_logged_without_the_address_or_the_token`, `::test_only_login_is_registered_with_the_command_router_and_confirmation_is_served`, `tests/gateway/auth/test_verification_links.py::test_a_delivery_failure_keeps_the_generic_response_and_records_no_link_token_or_address`
 
 ## 3c. Shared, proxy-aware abuse controls (Amendment 2026-12-20)
 

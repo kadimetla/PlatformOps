@@ -91,6 +91,18 @@ def _read_key(env: Mapping[str, str], name: str) -> bytes:
     return key
 
 
+_DELIVERY_ADAPTERS = ("console",)
+
+
+def _read_delivery(env: Mapping[str, str]) -> str:
+    value = env.get("PLATFORMOPS_VERIFICATION_DELIVERY", "console")
+    if value not in _DELIVERY_ADAPTERS:
+        raise ValueError(
+            f"PLATFORMOPS_VERIFICATION_DELIVERY must be one of: {', '.join(_DELIVERY_ADAPTERS)}"
+        )
+    return value
+
+
 def _read_bool(env: Mapping[str, str], name: str, default: bool) -> bool:
     raw = env.get(name)
     if raw is None:
@@ -106,8 +118,10 @@ class GatewaySettings:
     database_url: str = field(repr=False)
     browser_origin: str
     csrf_hmac_key: bytes = field(repr=False)
+    registration_hmac_key: bytes = field(repr=False)
     agent_mode: bool
     trusted_proxy_cidrs: tuple[Network, ...] = ()
+    verification_delivery: str = "console"
 
     @property
     def database_label(self) -> str:
@@ -124,6 +138,8 @@ class GatewaySettings:
             database_url=read_database_url(env),
             browser_origin=_read_origin(env, environment),
             csrf_hmac_key=_read_key(env, "PLATFORMOPS_CSRF_HMAC_KEY"),
+            registration_hmac_key=_read_key(env, "PLATFORMOPS_REGISTRATION_HMAC_KEY"),
             agent_mode=_read_bool(env, "PLATFORMOPS_AGENT_MODE", False),
             trusted_proxy_cidrs=parse_trusted_proxy_cidrs(env.get("PLATFORMOPS_TRUSTED_PROXY_CIDRS")),
+            verification_delivery=_read_delivery(env),
         )
