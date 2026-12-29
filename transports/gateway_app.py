@@ -154,7 +154,9 @@ def create_gateway_app(
             command_router=ControlPlaneCommandRouter(
                 {"login_registration": build_login_registration_handler(service)}
             ),
-            confirmation=LoginConfirmationHandler(service, browser_sessions=issuer),
+            confirmation=LoginConfirmationHandler(
+                service, browser_sessions=issuer, transaction=connection.transaction
+            ),
         )
     except BaseException:
         connection.close()
