@@ -107,6 +107,13 @@ class PostgresUserRegistrationRepository:
     def save_new_attempt(self, attempt: VerificationAttempt, *, now: datetime | None = None) -> None:
         invalidated_at = now or datetime.now(timezone.utc)
         with self._connection.transaction():
+            # The active-attempt index is not unique, so two concurrent requests
+            # could each find nothing to invalidate and both insert a live link.
+            # Serialize per email until commit so exactly one stays active.
+            self._connection.execute(
+                "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                (f"verification-attempt:{attempt.canonical_email}",),
+            )
             self._connection.execute(
                 """
                 UPDATE auth_verification_attempts

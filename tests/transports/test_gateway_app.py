@@ -120,6 +120,18 @@ def test_only_login_is_registered_with_the_command_router_and_confirmation_is_se
     assert sorted(seen["command_router"]._handlers) == ["login_registration"]
 
 
+def test_confirmation_runs_in_a_transaction_on_the_same_connection_as_the_stores(monkeypatch):
+    # Consuming the link, creating the account and persisting the session must
+    # commit or roll back together, which only holds on the one shared connection.
+    seen = {}
+    real = gateway_app.create_app
+    monkeypatch.setattr(gateway_app, "create_app", lambda **kw: seen.update(kw) or real(**kw))
+
+    _, spy = _app()
+
+    assert seen["confirmation"]._transaction == spy.connection.transaction
+
+
 def test_the_registration_service_is_built_from_postgresql_the_console_adapter_and_the_link_boundary(monkeypatch):
     seen = {}
     real = gateway_app.RegistrationService

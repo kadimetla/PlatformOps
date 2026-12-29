@@ -82,6 +82,24 @@ boundary does not yet construct a URL. Introducing the fragment-only link
 builder is therefore an explicit prerequisite; no delivery implementation may
 invent a query-token URL independently.
 
+### Amendment 2026-12-28: sign-in is atomic (Codex review)
+Two gaps in the first confirmation and registration implementation, both
+confirmed against the real database before the fix:
+- **One active link per email was not enforced.** The partial index on active
+  attempts is not unique, so 12 simultaneous `/login` requests left 12 live
+  links. `save_new_attempt` now takes a transaction-scoped advisory lock keyed on
+  the canonical email, so the invalidate-then-insert pair is serialized and
+  exactly one link stays active.
+- **A link could be spent by a failed sign-in.** Consuming the link, creating the
+  account and issuing the session ran as separate commits, so a failure in a
+  later step returned an error with the link already consumed. The confirmation
+  now runs inside one transaction on the shared connection
+  (`LoginConfirmationHandler(..., transaction=connection.transaction)`); a
+  failure rolls back the consume and the account, and the error still
+  propagates, so the same link can be retried.
+Not changed: the in-memory doubles have no rollback, and two simultaneous
+confirmations of one link still succeed exactly once.
+
 ### Command router composition
 
 The composed router registers only handlers whose dependencies are configured;
