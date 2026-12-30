@@ -35,13 +35,16 @@ npm run build     # tsc -b && vite build -- verified clean 2026-08-07
                   # @a2ui/web_core packages
 ```
 
-Requires a backend built with `transports.http.create_app(...)` listening
-on port 8000. *Corrected 2026-10-01:* there is no module-level `app`
-(`uvicorn transports.http:app` no longer works) and no `platformops login`
-file session; requests carry the HttpOnly session cookie plus an in-memory
-`x-csrf-proof` (`src/lib/browserSession.ts`). The frontend has no
-login-confirmation page yet, so nothing calls `setCsrfProof` and browser
-calls 401 until one does. See `docs/WEB_CHAT_APP.md`'s Session Handling.
+Requires the gateway on port 8000. *Corrected 2026-12-29:* it is now served with
+`uvicorn --factory transports.gateway_app:create_gateway_app` on PostgreSQL, and
+the login-confirmation page exists (`src/lib/confirmation.ts`), so a sign-in link
+opened in the browser sets the in-memory `x-csrf-proof` that `src/lib/browserSession.ts`
+sends. The full local runbook, including requesting a sign-in link and what to
+expect without a model, is "Run it locally" in `docs/WEB_CHAT_APP.md`. Earlier text
+*(superseded)*: "there is no module-level `app` (`uvicorn transports.http:app` no
+longer works) and no `platformops login` file session; ... The frontend has no
+login-confirmation page yet, so nothing calls `setCsrfProof` and browser calls 401
+until one does."
 
-Dev proxy covers `/runs`, `/info`, and `/commands`. Tests:
-`node --test tests/browserSession.test.mjs` (Node >= 22.18).
+Dev proxy covers `/runs`, `/info`, `/commands` and `/auth`. Tests:
+`node --test tests/` (Node >= 22.18); `tests/chatFlow.test.mjs` drives the chat client over a mock transport.
