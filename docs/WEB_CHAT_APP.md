@@ -47,8 +47,8 @@ slice looked the way it did.
 | `transports/http.py` `POST /commands` | Real, tested. Typed action -> `ControlPlaneCommandRouter` as the cookie principal -> A2UI outcome; authority-bearing payload keys rejected with 400 |
 | Onboarding-review A2UI surfaces (`interaction/a2ui.py`) | Real, tested; rendered only from allow-listed projections |
 | `frontend/src/lib/browserSession.ts` | Real; same-origin credentials + in-memory CSRF proof, never persisted |
-| Production composition of authenticator / resolver / router | **Not implemented** -- tests build them in memory; `uvicorn transports.http:app` no longer exists |
-| Frontend acquisition of the CSRF proof (login-confirmation page) | **Not implemented** -- nothing calls `setCsrfProof` yet; browser calls 401 until it does |
+| Production composition of authenticator / resolver / router | **Not implemented** -- tests build them in memory; `uvicorn transports.http:app` no longer exists *Corrected 2026-12-29 by `deliver-ops-agent-first-slice`:* the local composition now exists, `transports/gateway_app.py` served with `uvicorn --factory`, on PostgreSQL (see "Run it locally"). The production key provider and SMTP delivery are still not built. |
+| Frontend acquisition of the CSRF proof (login-confirmation page) | **Not implemented** -- nothing calls `setCsrfProof` yet; browser calls 401 until it does *Corrected 2026-12-29:* the confirmation page exists (`src/components/ConfirmLogin.tsx`, mounted by `src/main.tsx` at `/login`; logic in `src/lib/confirmation.ts`) and calls `setCsrfProof`; it is tested over a mock `fetch` and was not seen in a browser. |
 | `frontend/` (Vite + React + `@ag-ui/client` + `@a2ui/react`) | Real, compiles and builds clean; not yet verified in an actual browser |
 | Browser-based OIDC login | Not implemented as a UI. *Corrected 2026-10-01:* the server side (session issuance, cookie, CSRF) exists; it no longer reuses `platformops login`'s on-disk session file |
 | Approval-gate / execution UI | Not implemented -- no real workflow exists to route `provision`/`inquiry` into yet |
@@ -154,6 +154,59 @@ POST /runs    one endpoint for both a new turn (messages) and a
 ```
 `request_id` (the `PlatformOpsHarness` contract) is AG-UI's `threadId`;
 `runId` only tags SSE frames and never reaches the harness.
+
+## Run it locally
+**Added 2026-12-29 by `deliver-ops-agent-first-slice` (tasks 5.3, 3.x, 4.x).** These steps were followed on a real
+stack (Postgres in Docker, `uvicorn --factory`, Vite, `curl` through the Vite proxy) and reached a signed-in
+`/runs` call. They were not followed in a browser.
+
+```sh
+# 1. The database (PostgreSQL is required locally too; see deploy/platformops-postgres/README.md)
+export PLATFORMOPS_POSTGRES_PASSWORD='choose-a-local-secret'
+docker compose -f deploy/platformops-postgres/docker-compose.yml up -d
+export PLATFORMOPS_DATABASE_URL='postgresql://platformops:choose-a-local-secret@localhost:5432/platformops_dev'
+
+# 2. Settings. The browser origin must match the address in your browser bar exactly.
+export PLATFORMOPS_BROWSER_ORIGIN='http://localhost:5173'
+for v in PLATFORMOPS_CSRF_HMAC_KEY PLATFORMOPS_REGISTRATION_HMAC_KEY PLATFORMOPS_BROWSER_SESSION_LOCAL_SIGNING_KEY; do
+  export $v="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+done
+export PLATFORMOPS_AGENT_MODE=true      # off by default; on means the ops agent owns the conversation
+
+# 3. Create the tables, then serve the gateway on port 8000 (the Vite proxy expects it there)
+python -m transports.gateway_app migrate
+uvicorn --factory transports.gateway_app:create_gateway_app --port 8000
+
+# 4. In a second terminal, start the frontend on port 5173
+cd frontend && npm install && npm run dev
+```
+
+**Sign in.** There is no sign-in form yet (the in-chat login surface is `build-chat-workflow-context` 3.7, open),
+so request the link with one call, through the Vite proxy so the Origin matches:
+
+```sh
+curl -s -X POST http://localhost:5173/commands -H 'Origin: http://localhost:5173' \
+  -H 'Content-Type: application/json' \
+  -d '{"threadId":"t1","runId":"r1","command":"/login","payload":{"email":"you@example.com"}}'
+```
+
+The console adapter prints the link on the **gateway's stderr**, as `http://localhost:5173/login#token=...`. Open
+that link in the browser. The page removes the token from the address bar, confirms it, keeps the CSRF proof in
+memory only, and then shows the chat at `/`. A reload drops the proof, so you need a fresh link. A first confirmation for a new email creates the
+account; no seeding step exists. The console adapter refuses `PLATFORMOPS_ENVIRONMENT=production`.
+
+**What to expect, honestly**
+- **No model set:** the default model has no credentials here, so a chat message ends with "I could not get an answer
+  from the model just now. Please try again." That is the model-error path working, and it was seen on the real stack.
+  Set `PLATFORMOPS_MODEL` (and `PLATFORMOPS_LITELLM_API_BASE` if you use a proxy) with credentials from your own
+  environment to go further. Never put a key in a file in the repo.
+- **With a model:** a new account has no execution grant, so a provisioning request ends with "target not found or
+  not accessible" and no plan or approval. Nothing mints a grant yet, so the full hostname-question conversation
+  cannot yet be run end to end by a real user; the scripted version is recorded in
+  `tests/transports/fixtures/agent_provision_conversation.json` and replayed by `frontend/tests/chatFlow.test.mjs`.
+- **A session lasts 15 minutes.** After that, or after a reload, the chat says the session has ended; request and open
+  a new link.
+- **Not built:** SMTP delivery, the production key provider, an in-chat sign-in form, the WebSocket transport.
 
 ## Session Handling
 **Corrected 2026-10-01 by `openspec/changes/archive/2026-10-01-unify-browser-agui-control-plane/`** -- **current behavior:**
