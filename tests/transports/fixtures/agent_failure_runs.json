@@ -1,0 +1,106 @@
+{
+  "runs": [
+    {
+      "events": [
+        {
+          "runId": "run-1",
+          "threadId": "thread-1",
+          "type": "RUN_STARTED"
+        },
+        {
+          "messageId": "run-1-text",
+          "role": "assistant",
+          "type": "TEXT_MESSAGE_START"
+        },
+        {
+          "delta": "I could not get an answer from the model just now. Please try again.",
+          "messageId": "run-1-text",
+          "type": "TEXT_MESSAGE_CONTENT"
+        },
+        {
+          "messageId": "run-1-text",
+          "type": "TEXT_MESSAGE_END"
+        },
+        {
+          "outcome": {
+            "type": "success"
+          },
+          "result": {
+            "text": "I could not get an answer from the model just now. Please try again."
+          },
+          "runId": "run-1",
+          "threadId": "thread-1",
+          "type": "RUN_FINISHED"
+        }
+      ],
+      "name": "model-error",
+      "request": {
+        "context": [],
+        "forwardedProps": {},
+        "messages": [
+          {
+            "content": "deploy invoices",
+            "id": "msg-1",
+            "role": "user"
+          }
+        ],
+        "runId": "run-1",
+        "state": {},
+        "threadId": "thread-1",
+        "tools": []
+      },
+      "status": 200
+    },
+    {
+      "events": [
+        {
+          "runId": "run-1",
+          "threadId": "thread-1",
+          "type": "RUN_STARTED"
+        },
+        {
+          "messageId": "run-1-text",
+          "role": "assistant",
+          "type": "TEXT_MESSAGE_START"
+        },
+        {
+          "delta": "I stopped because this needed too many steps. Please try a smaller request.",
+          "messageId": "run-1-text",
+          "type": "TEXT_MESSAGE_CONTENT"
+        },
+        {
+          "messageId": "run-1-text",
+          "type": "TEXT_MESSAGE_END"
+        },
+        {
+          "outcome": {
+            "type": "success"
+          },
+          "result": {
+            "text": "I stopped because this needed too many steps. Please try a smaller request."
+          },
+          "runId": "run-1",
+          "threadId": "thread-1",
+          "type": "RUN_FINISHED"
+        }
+      ],
+      "name": "step-cap",
+      "request": {
+        "context": [],
+        "forwardedProps": {},
+        "messages": [
+          {
+            "content": "deploy invoices",
+            "id": "msg-1",
+            "role": "user"
+          }
+        ],
+        "runId": "run-1",
+        "state": {},
+        "threadId": "thread-1",
+        "tools": []
+      },
+      "status": 200
+    }
+  ]
+}

@@ -82,6 +82,12 @@ function surfaceIdFromMessage(message: A2uiMessage): string | undefined {
 }
 
 function summarizeResult(result: unknown): string {
+  // A run that ends with the agent's own words (a plain reply, or a stop such as
+  // a step cap or a model error) carries them as result.text.
+  if (result && typeof result === "object" && typeof (result as { text?: unknown }).text === "string") {
+    const text = (result as { text: string }).text;
+    if (text) return text;
+  }
   if (result && typeof result === "object" && "intent" in result) {
     const r = result as Record<string, unknown>;
     return r.route
@@ -100,6 +106,12 @@ function summarizeResult(result: unknown): string {
 // "no session -- run 'platformops login' first"); prefer that over the
 // raw stringified-JSON message so a 401 reads as guidance, not a crash.
 function describeAgentError(err: unknown): string {
+  // The gateway answers every unusable session with one uniform 401, so the page
+  // cannot tell an expired session from a dropped proof; either way the next step
+  // is the same.
+  if (err && typeof err === "object" && (err as { status?: unknown }).status === 401) {
+    return "Your session has ended. Open your sign-in link again to continue.";
+  }
   if (err && typeof err === "object" && "payload" in err) {
     const payload = (err as { payload?: unknown }).payload;
     if (payload && typeof payload === "object" && "detail" in payload) {
