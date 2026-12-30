@@ -148,3 +148,71 @@ test("a gateway refusal shows as one error turn and the next message still works
   assert.equal(state.isSubmitting, false);
   assert.equal(calls.length, 2);
 });
+
+// First-slice task 5.2: failure messages. The two runs below are recorded from the
+// real gateway (tests/transports/fixtures/agent_failure_runs.json); the expired
+// session is the gateway's uniform 401.
+const FAILURES = JSON.parse(
+  readFileSync(new URL("../../tests/transports/fixtures/agent_failure_runs.json", import.meta.url), "utf8"),
+);
+
+for (const run of FAILURES.runs) {
+  test(`${run.name}: the user sees the gateway's message and the next message works`, async () => {
+    await signIn();
+    calls.length = 0;
+    const client = createThreadClient("/runs", "thread-1");
+    const message = run.events.at(-1).result.text;
+
+    script.push(() => sse(run.events));
+    await client.sendMessage("deploy invoices", SCOPE);
+
+    let state = client.getState();
+    assert.equal(state.turns.at(-1).text, message);
+    assert.equal(state.isSubmitting, false);
+    assert.equal(state.turns.some((t) => t.kind === "error"), false, "a stopped run is not a client error");
+
+    script.push(() => sse(step("request").events));
+    await client.sendMessage("deploy invoices", SCOPE);
+
+    state = client.getState();
+    assert.equal(state.turns.at(-1).kind, "clarification_required");
+    assert.equal(state.isSubmitting, false);
+    assert.equal(calls.length, 2);
+  });
+}
+
+test("an expired session tells the user to sign in again, and a fresh sign-in makes the next message work", async () => {
+  await signIn();
+  calls.length = 0;
+  const client = createThreadClient("/runs", "thread-1");
+
+  script.push(() => json(401, { detail: "invalid browser session" }));
+  await client.sendMessage("deploy invoices", SCOPE);
+
+  let state = client.getState();
+  assert.deepEqual(kinds(client), ["user_message", "error"]);
+  assert.match(state.turns[1].text, /sign-in link/i);
+  assert.doesNotMatch(state.turns[1].text, /invalid browser session/i);
+  assert.equal(state.isSubmitting, false);
+
+  clearCsrfProof(); // the page was reloaded or the proof was dropped
+  await signIn();
+  script.push(() => sse(step("request").events));
+  await client.sendMessage("deploy invoices", SCOPE);
+
+  state = client.getState();
+  assert.equal(state.turns.at(-1).kind, "clarification_required");
+  assert.equal(calls.at(-1).headers.get("x-csrf-proof"), PROOF);
+});
+
+test("a run that ends with empty text does not show a blank turn", async () => {
+  await signIn();
+  const client = createThreadClient("/runs", "thread-1");
+  const run = FAILURES.runs[0];
+  const events = run.events.map((e) => (e.type === "RUN_FINISHED" ? { ...e, result: { text: "" } } : e));
+
+  script.push(() => sse(events));
+  await client.sendMessage("deploy invoices", SCOPE);
+
+  assert.equal(client.getState().turns.at(-1).text, "Result received");
+});
