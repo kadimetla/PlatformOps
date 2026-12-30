@@ -1,0 +1,30 @@
+## 1. Settings and the entry point
+
+- [ ] 1.1 Add the `chat` subcommand and local settings (`PLATFORMOPS_AWS_PROFILE` with no default, region optional, model as before); verify it exits naming the setting when the profile is missing, with no model call.
+- [ ] 1.2 Add the optional `local` dependency group for boto3, imported only by the chat; verify the default install and every existing test do not import it.
+- [ ] 1.3 Print the identity banner (account and ARN) and the limits notice, including which model endpoint receives the conversation; verify with a fake client, and verify an expired session names the sign-in command.
+
+## 2. The three read tools
+
+- [ ] 2.1 Add `aws_identity`, `list_s3_buckets` and `list_cloudfront_distributions` with typed empty inputs and fixed projections against fake clients; verify the projection fields and the size cap.
+- [ ] 2.2 Verify there is no registered tool that creates, changes or deletes, and no generic API tool, by listing the registry.
+- [ ] 2.3 Verify an extra or unknown argument is refused and nothing is requested from the fake cloud.
+- [ ] 2.4 Verify a cloud refusal and a throttle each become one short message with no credential.
+
+## 3. The conversation
+
+- [ ] 3.1 Add the optional `history` argument to `AgentLoop.run`; verify existing loop tests pass unchanged and a second turn sees the first.
+- [ ] 3.2 Add the in-process chat loop with a bounded in-memory history; verify nothing is written to disk and a model error or cap gives one message and the next turn works.
+- [ ] 3.3 Verify a request to change something is answered as read-only and nothing is called.
+- [ ] 3.4 Verify no network call is made to any gateway and no secret appears in output, with a fake model and fake cloud.
+
+## 4. A live trial (manual, needs a model and a read-capable AWS profile)
+
+- [ ] 4.1 Run the chat against a real model and a real read-only profile with three questions, the identity, buckets and distributions; save the transcript without secrets and list every failure.
+- [ ] 4.2 Add a dated findings note and decide the next step; do not tick this without a saved transcript.
+
+## 5. Documents and verification
+
+- [ ] 5.1 Add "Run it locally, no gateway" to `docs/WEB_CHAT_APP.md` or a new short doc, with the three commands to try it.
+- [ ] 5.2 Run focused tests with fakes and no credentials, then `uv run pytest -q`.
+- [ ] 5.3 Run `openspec validate build-local-first-ops-agent --strict` and add the change to `docs/ROADMAP.md`.
