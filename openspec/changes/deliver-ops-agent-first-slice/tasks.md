@@ -26,7 +26,7 @@
 
 ## 5. S4: the slice in a browser, scripted
 
-- [ ] 5.1 Add a browser-flow test over a mock transport for: sign in, ask for a static website, answer the hostname question, see the outcome; verify one active run and no double submit.
+- [x] 5.1 Add a browser-flow test over a mock transport for: sign in, ask for a static website, answer the hostname question, see the outcome; verify one active run and no double submit. — evidence: frontend/tests/chatFlow.test.mjs::sign in, ask for a static website, answer the hostname question, see the outcome; frontend/tests/chatFlow.test.mjs::a second message while a run is in flight is ignored: one active run. The test drives the real `createThreadClient` over a mock `fetch` that replays `tests/transports/fixtures/agent_provision_conversation.json`; it does not render React and talks to no server.
 - [ ] 5.2 Verify the failure messages (model error, step cap, expired session) render and the next message works.
 - [ ] 5.3 Write the local run instructions to `frontend/README.md` and `docs/WEB_CHAT_APP.md` as a dated correction, including the console-adapter sign-in.
 

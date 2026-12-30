@@ -44,7 +44,7 @@ import type { ComponentProps } from "react";
 import { MessageProcessor } from "@a2ui/web_core/v0_9";
 import type { A2uiClientAction, A2uiMessage } from "@a2ui/web_core/v0_9";
 import { basicCatalog, A2uiSurface } from "@a2ui/react/v0_9";
-import { browserFetch } from "./browserSession";
+import { browserFetch } from "./browserSession.ts";
 
 export { A2uiSurface };
 
