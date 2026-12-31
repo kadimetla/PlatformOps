@@ -181,6 +181,8 @@ uvicorn --factory transports.gateway_app:create_gateway_app --port 8000
 cd frontend && npm install && npm run dev
 ```
 
+*Corrected 2026-12-30:* the emailed-link sign-in below is a development stand-in, not the intended user journey. The intended one is a device-code SSO sign-in with access derived from the person's own IAM; see [OPS_AGENT_USER_JOURNEY.md](OPS_AGENT_USER_JOURNEY.md).
+
 **Sign in.** There is no sign-in form yet (the in-chat login surface is `build-chat-workflow-context` 3.7, open),
 so request the link with one call, through the Vite proxy so the Origin matches:
 
