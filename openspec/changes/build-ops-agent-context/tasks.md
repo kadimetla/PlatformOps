@@ -1,0 +1,55 @@
+## 1. Scope keys and the store
+
+- [ ] 1.1 Define the memory scope (organization, user, thread) taken from the resolved actor and context, and refuse a read or write missing a required key; verify two users with one thread id are isolated and a model-supplied key is ignored.
+- [ ] 1.2 Add a `MemoryStore` `Protocol` and an in-memory fake covering turns, summaries, facts, fact history and audit; verify the fake obeys the same isolation tests the adapter will.
+- [ ] 1.3 Add the PostgreSQL adapter and a numbered migration, recorded like the other adapters, with a schema check at startup; verify against an isolated development database, and verify the tests skip cleanly without `PLATFORMOPS_DATABASE_URL`.
+
+## 2. History and summaries
+
+- [ ] 2.1 Add the optional `history` argument to `AgentLoop.run`, backward compatible; write the failing test first (an answer in turn two is understood only with turn one) and verify every existing loop test still passes. Shared with `build-local-first-ops-agent`; whichever lands first adds it.
+- [ ] 2.2 Store each turn and load the most recent turns within a token budget; verify the budget holds and the order is stable.
+- [ ] 2.3 Summarise older turns through the existing model setting, recording the covered turn ids, and keep the originals; verify the prompt shows a summary with source ids and recent turns verbatim.
+- [ ] 2.4 Fall back when summarising fails; verify the prompt keeps recent turns that fit and uses no unverified summary.
+- [ ] 2.5 Verify history never holds the draft or pending question, and that an expired conversation's history is not loaded for a new run.
+
+## 3. Facts memory
+
+- [ ] 3.1 Add typed facts (kind, subject, value, source level, tags, version) with supersede-and-keep history; verify a changed value keeps the old with who and when, and a fact with no tag is refused.
+- [ ] 3.2 Add the confirm-then-write path for user facts, with a typed `propose` tool; verify a proposed preference is stored only after confirmation and never from the model alone.
+- [ ] 3.3 Read organization facts from reviewed repository files; verify no registered tool writes an organization fact.
+- [ ] 3.4 Refuse credential-shaped values and redact them in history; verify with access-key and bearer-token shapes, and record that this is a heuristic backstop.
+
+## 4. Selective recall
+
+- [ ] 4.1 Derive a request's topic from its resolved type, using the allowed resource types plus a small fixed general list; verify the topic comes from structured intent, not message words.
+- [ ] 4.2 Add the selector: filter by scope, person and topic, rank within the set, cap by count and tokens, return nothing when nothing matches; verify an unrelated fact is never loaded, the cap holds, and another scope's or person's fact is never returned.
+- [ ] 4.3 Quote recalled items with source and author into the prompt; verify the format and that a size cap applies to each item.
+- [ ] 4.4 Verify the import boundary: the gateway and approval modules do not import the memory package, and no policy path reads memory.
+
+## 5. Audit log
+
+- [ ] 5.1 Append one audit record per answer (actor, conversation, memory ids, skill names, tool calls and outcomes, stop reason, considered-not-used ids), with no message text; verify the record contents.
+- [ ] 5.2 Verify the prompt builder has no path to the audit log, by an import check.
+
+## 6. Skills
+
+- [ ] 6.1 Fix the `allowed-tools` frontmatter issue noted in `AGENTS.md` and parse every `skills/*/SKILL.md` with the real schema; verify each parses, and drop the warning there only when it does.
+- [ ] 6.2 Add the loader: list names and descriptions at a pinned revision, load a body on selection, refuse an unlisted name; verify each.
+- [ ] 6.3 Add the read-only `use_skill` tool and code pre-selection from the request topic, through the one selector; verify a body loads once per run.
+- [ ] 6.4 Apply a skill's allowed tools as a narrowing only; verify a skill naming an unregistered tool leaves the registry unchanged and a skill can remove a tool for a run.
+
+## 7. Skill candidates
+
+- [ ] 7.1 Find a tool sequence that succeeded repeatedly for one kind of request in the audit log and write a candidate `SKILL.md` with its evidence to a review location; verify the candidate and its evidence.
+- [ ] 7.2 Verify no run loads a candidate, and that one merged into `skills/` is listed on the next run.
+
+## 8. Retention and deletion
+
+- [ ] 8.1 Add a time to live per memory kind in configuration and expire accordingly; verify with a fake clock.
+- [ ] 8.2 Add a person's deletion of their own history and facts; verify they are gone and the audit records keep ids and outcomes with no content.
+
+## 9. Wire it in and close out
+
+- [ ] 9.1 Build the prompt in `harness/ops_agent.py` from the system prompt, the selected skill, recalled items and history; verify with a scripted model that each reaches the model and none reaches a policy path.
+- [ ] 9.2 With no store configured, verify the agent behaves as today and every existing test passes.
+- [ ] 9.3 Run `uv run pytest -q` (exit status checked directly) and `openspec validate build-ops-agent-context --strict`, and update the roadmap row and `docs/OPS_AGENT_DIRECTION.md`.
