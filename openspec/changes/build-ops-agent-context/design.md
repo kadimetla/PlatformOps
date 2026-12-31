@@ -123,6 +123,14 @@ Per the data-store decision, the durable store is PostgreSQL in development and 
 fact history, audit. A numbered migration, recorded like the other adapters. Local chat
 (`build-local-first-ops-agent`) has no database; there conversation context stays in process and nothing else applies.
 
+*Amended 2026-12-31 (tasks 1.1 to 1.3 built for turns):* the store lives in `harness/memory/`, not under
+`gateway/`, so the import boundary in decision 3 is a package boundary. Only the turns table exists
+(`001_memory_turns`); summaries, facts and audit arrive as later numbered migrations with their tasks. Order is
+the database's own sequence (`turn_id`), never the wall clock, which on this development machine jumps by seconds. The
+store refuses the same roles as the loop and any text containing a NUL character, which PostgreSQL cannot hold,
+so the fake and the real store agree. Tests for the PostgreSQL store each run in a throwaway schema so the
+migration file is applied fresh every time.
+
 ### 12. Do not depend on MemoRizz
 It is a reference. The READMEs name Oracle, MongoDB and local-file providers; no PostgreSQL provider was
 seen, and the courses say they need a release that is not yet published. The licenses of the course
@@ -165,3 +173,8 @@ facts, recall and audit, then skills. Existing tests do not change.
    small fixed intent list is also needed is open.
 5. **Whether candidate skills need any model call.** Version 1 uses counts of repeated tool sequences,
    which needs none.
+6. **Which organization id keys a scope?** The resolved `Actor` carries a `user_id` but no organization id, and
+   today the organization comes from the `ScopeHint` the UI supplies, which the gateway re-checks. A person may
+   belong to several organizations. The scope's `org_id` must come from the verified, active chat context
+   (`gateway/chat_workflow_context.py`), never from the unchecked hint, or one person could write memory into an
+   organization they do not belong to. To settle before task 9.1 wires the store in.
