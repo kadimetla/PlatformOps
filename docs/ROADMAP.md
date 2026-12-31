@@ -202,6 +202,7 @@ Not started as of this document.
 | `deliver-ops-agent-first-slice` | 17/22 | M1 (proposed 2026-12-25; first end-to-end slice, steps S0 to S5) → Stages 1 to 3 |
 | `build-local-first-ops-agent` | 0/16 | proposed 2026-12-29; the easy-adoption entry: a read-only terminal chat on the person's own cloud profile, no gateway; parallel to the gateway path, needs an owner decision on its open questions before any build |
 | `build-user-cloud-credentials` | 0/16 | proposed 2026-12-29; an alternative to provider discovery, not on the critical path; needs an owner decision on the open questions in its design before any build |
+| `build-ops-agent-context` | 0/29 | proposed 2026-12-31; scoped, selective memory (conversation history, facts, an audit log) and reviewed skill loading for the ops agent; none of it grants authority; builds on `build-ops-agent` 2.x conversation state and shares the loop `history` argument with `build-local-first-ops-agent`; needs an owner decision on its open questions before any build |
 | `build-capability-picker` | 2/20 | parked 2026-12-25 |
 | `build-workflow-chat-ui` | 1/28 | M1 → Stage 6 |
 | `define-request-bundle-and-approval-receipt` | 0/13 | M2 → Stage 7 |
