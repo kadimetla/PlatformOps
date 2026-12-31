@@ -19,7 +19,7 @@ later as optional layers, not as the entry fee.
   distributions. No generic "call any API" tool, and no tool that creates, changes or deletes.
 - Enforce read-only **in our code**, independent of how broad the profile is.
 - Keep **boto3 an optional extra**, so the core install stays light.
-- Let the loop take **conversation history**, so a chat has more than one turn.
+- Let the loop take **conversation context**, so a chat has more than one turn.
 - Say plainly, in the product and the docs, what local mode cannot do: apply changes,
   approve, or leave an audit trail. Those need the organization gateway.
 
@@ -43,7 +43,7 @@ None.
 
 ## Impact
 Adds a `chat` subcommand to `transports/cli.py`, a small `transports/local_chat.py`, three tools
-under `harness/` and a backward-compatible `history` option on `AgentLoop.run`. Adds an
+under `harness/` and a backward-compatible `context` option on `AgentLoop.run`. Adds an
 optional `local` dependency group for boto3. Needs a model through the existing
 `PLATFORMOPS_MODEL` settings and an AWS profile with read access for the manual trial.
 Every other task uses fakes. Overlaps `build-local-store` (not used here: nothing is stored)

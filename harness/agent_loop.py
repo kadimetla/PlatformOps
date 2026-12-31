@@ -10,6 +10,11 @@ A run stops at its step, token or time cap with a short message and nothing
 runs after the stop. The loop keeps no draft: whatever state a tool owns is
 untouched by a stop.
 
+A caller may pass the earlier turns of the conversation as `context`
+(build-ops-agent-context 2.1). The loop stores nothing; it accepts only user and
+assistant turns, so earlier text can never arrive as a system message, and it
+refuses a malformed context before any model call.
+
 It also fails closed (build-ops-agent 1.4): a model error, a reply with nothing
 usable, a tool that raises or returns a malformed result end the run with a
 short message; an unregistered tool name or malformed arguments are told back
@@ -19,6 +24,7 @@ exception message.
 """
 import asyncio
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -39,6 +45,8 @@ _STOP_MESSAGES = {
     "tool_result_invalid": "A step returned something I could not use, so I stopped. Please try again.",
     "tool_error": "A step failed, so I stopped. Please try again.",
 }
+
+_CONTEXT_ROLES = ("user", "assistant")
 
 _MALFORMED_JSON_HINT = (
     "Your last tool call had arguments that were not valid JSON. Call one of the "
@@ -90,10 +98,13 @@ class AgentLoop:
         self._model = model.bind_tools(registry.model_tools())
         self._registry = registry
 
-    async def run(self, system: str, user: str) -> LoopResult:
+    async def run(
+        self, system: str, user: str, *, context: Sequence[tuple[str, str]] | None = None
+    ) -> LoopResult:
         settings = self._settings
+        earlier = _checked_context(context)
         deadline = time.monotonic() + settings.max_seconds
-        messages: list[Any] = [("system", system), ("user", user)]
+        messages: list[Any] = [("system", system), *earlier, ("user", user)]
         calls: list[CallRecord] = []
         tokens_used = 0
         retries = 0
@@ -170,6 +181,20 @@ class AgentLoop:
                 if retries > settings.max_retries:
                     return stop("retry_limit")
         return stop("step_limit")
+
+
+def _checked_context(context: Sequence[tuple[str, str]] | None) -> list[tuple[str, str]]:
+    turns = []
+    for turn in context or ():
+        if (
+            not isinstance(turn, tuple)
+            or len(turn) != 2
+            or turn[0] not in _CONTEXT_ROLES
+            or not isinstance(turn[1], str)
+        ):
+            raise ValueError("context holds only (user or assistant, text) turns")
+        turns.append(turn)
+    return turns
 
 
 def _remaining(deadline: float) -> float:

@@ -1,6 +1,14 @@
 ## Context
-"Context" here means what is put in front of the model on a turn. It is not the resolved scope
-context of `build-chat-workflow-context`, which says which workspace a request targets.
+"Conversation context" here means the earlier turns of one conversation, given to the model on each
+turn. This repository also uses "chat context" for something else: `gateway/chat_workflow_context.py`
+(`ActiveChatContext`) is the workspace a chat targets, it carries authority, and scope comes from it and
+never from the conversation. The two share a word and nothing else. Conversation context is only earlier
+text and is never used to decide access, approval or scope.
+
+*Amended 2026-12-31:* this change first called conversation context "history". The owner chose
+"context", so the loop argument, the requirement titles and the tasks now say conversation context. The
+word "history" is kept only for **fact history** (the superseded values of a fact), which is a different
+thing.
 
 What exists, from the code on `main`:
 - `harness/agent_loop.py`: a bounded loop, single-turn; `run(system, user)` builds
@@ -16,7 +24,7 @@ What the reference courses teach (read as READMEs and notebook headings, not eve
 | Idea | Taken here | Differs here |
 |---|---|---|
 | Three scope keys, the user id from trusted host state | Yes: org, user and thread, from the resolved actor | We add org because the gateway is multi-organization |
-| Typed memory kinds (episodic, entity facts, knowledge base, tool log) | History, facts, and an audit log | No persona, no cache, no shared memory |
+| Typed memory kinds (episodic, entity facts, knowledge base, tool log) | Conversation context, facts, and an audit log | No persona, no cache, no shared memory |
 | Facts carry a source level; a new value supersedes and keeps history | Yes | A fact must also carry applicability tags |
 | Summaries keep links to their source turns | Yes | A summary is advisory; the turns remain until retention |
 | Tool log kept out of the prompt | Yes: the audit log | It also records which memory and skills were used |
@@ -32,7 +40,7 @@ a record of what influenced each answer. Non-goals are in the proposal.
 ## Decisions
 
 ### 1. Memory is scoped by trusted keys and filtered before it is ranked
-Every record carries `org`, `user` and, for history, `thread`, taken from the resolved actor and
+Every record carries `org`, `user` and, for conversation context, `thread`, taken from the resolved actor and
 context (the gateway's own values) and never from message text or a tool argument. A read or write
 without the keys it needs is refused. Selection is then a pipeline:
 
@@ -59,7 +67,7 @@ gateway and approval modules do not import the memory package. A remembered "thi
 prod" is text, and the gateway refuses anyway.
 
 ### 4. Only code writes memory, and the person or a reviewed file is the source
-- **History** is written by the harness on every turn.
+- **Conversation context** is written by the harness on every turn.
 - **User facts** are written only after the person confirms a proposed fact. The model may propose
   through a typed tool of authority `propose`; the write is code, after a confirmation turn.
 - **Organization facts** are read from reviewed files in the repository, versioned by git, in version 1.
@@ -67,13 +75,21 @@ prod" is text, and the gateway refuses anyway.
   do not exist (`docs/OPS_AGENT_USER_JOURNEY.md`, gaps 9 and 10).
 - No tool in the registry writes organization memory.
 
-### 5. History and conversation state stay separate
-History is the messages. The draft, the pending question, the lease and the tombstone stay in
-`ConversationStateStore`. History never contains the draft, and deleting or expiring one does not change
-the other. A new run on an expired conversation does not load its old history unless the person reopens it.
+### 5. Conversation context and conversation state stay separate
+Conversation context is the messages. The draft, the pending question, the lease and the tombstone stay in
+`ConversationStateStore`. Conversation context never contains the draft, and deleting or expiring one does not change
+the other. A new run on an expired conversation does not load its old context unless the person reopens it.
+
+*Amended 2026-12-31 (task 2.1 built):* the loop accepts `context` as a keyword-only sequence of
+`(role, text)` tuples with role `user` or `assistant`, and refuses anything else with a `ValueError`
+before any model call, so a stored line can never arrive as a system or tool message. Conversation context carries
+text only: earlier tool calls and tool results are not carried across turns. The audit log keeps them,
+they are untrusted and can be large, and an assistant tool-call message without its matching result is
+likely to be rejected by model providers (not verified here). The loop stays stateless; the caller
+fetches context by scope from the store and passes it in.
 
 ### 6. Summaries are advisory and link to their sources
-When history exceeds its budget, the oldest turns are replaced in the prompt by a summary produced
+When conversation context exceeds its budget, the oldest turns are replaced in the prompt by a summary produced
 through the existing model setting. The summary stores the ids and time bounds of the turns it covers; the
 turns stay until retention. If summarising fails, the prompt keeps the most recent turns that fit and drops
 the rest, never an unverified summary.
@@ -105,7 +121,7 @@ anything. A person reviews it and merges it into `skills/` through a pull reques
 Per the data-store decision, the durable store is PostgreSQL in development and production, behind a
 `Protocol` with an in-memory fake for unit tests. Tables (names illustrative): turns, summaries, facts,
 fact history, audit. A numbered migration, recorded like the other adapters. Local chat
-(`build-local-first-ops-agent`) has no database; there history stays in process and nothing else applies.
+(`build-local-first-ops-agent`) has no database; there conversation context stays in process and nothing else applies.
 
 ### 12. Do not depend on MemoRizz
 It is a reference. The READMEs name Oracle, MongoDB and local-file providers; no PostgreSQL provider was
@@ -114,7 +130,7 @@ repositories and of MemoRizz were not read, so no code is copied. This change bu
 on our own store and compares against the library only for ideas.
 
 ### 13. Retention and deletion
-A time-to-live per kind, set in configuration. A person can delete their user-level history and facts;
+A time-to-live per kind, set in configuration. A person can delete their user-level conversation context and facts;
 audit rows keep ids and outcomes but no content. Superseded organization fact history is kept for audit.
 
 ## Risks / Trade-offs
@@ -129,14 +145,14 @@ audit rows keep ids and outcomes but no content. Superseded organization fact hi
 - **Secrets in memory.** A write containing a credential-shaped value is refused. This is a heuristic
   backstop, not a guarantee; the real rule is that tools return projections and no secret is meant to
   reach a turn.
-- **Personal data.** History and facts hold personal and organizational information, so retention,
+- **Personal data.** Conversation context and facts hold personal and organizational information, so retention,
   deletion and scope isolation are requirements here, not later work.
 - **Latency and cost.** Summaries add a model call, only when a budget is exceeded.
 - **Two paths to the same prompt.** Code pre-selection and a `use_skill` or recall tool could drift. Both
   go through one selector and one cap.
 
 ## Migration Plan
-Additive. With no store configured, the agent behaves as today (single turn). History lands first, then
+Additive. With no store configured, the agent behaves as today (single turn). Conversation context lands first, then
 facts, recall and audit, then skills. Existing tests do not change.
 
 ## Open Questions
