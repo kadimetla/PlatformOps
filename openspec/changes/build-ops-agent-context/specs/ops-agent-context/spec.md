@@ -1,17 +1,17 @@
 ## ADDED Requirements
 
 ### Requirement: Memory is scoped by trusted keys
-The system SHALL key every memory record by organization and user, and conversation history also by thread, taking each from the resolved actor and context and never from message text or a tool argument, and SHALL refuse a read or write that lacks a required key.
+The system SHALL key every memory record by organization and user, and conversation context also by thread, taking each from the resolved actor and scope and never from message text or a tool argument, and SHALL refuse a read or write that lacks a required key.
 
 #### Scenario: Same thread id, different people
 - **WHEN** two users use the same thread id
-- **THEN** neither can read the other's history
+- **THEN** neither can read the other's conversation context
 
 #### Scenario: A key supplied by the model
 - **WHEN** a tool argument or message names another user or organization
 - **THEN** it is ignored or refused and the actor's own keys are used
 
-### Requirement: Conversation history is kept and bounded
+### Requirement: Conversation context is kept and bounded
 The system SHALL store each turn and give the loop the most recent turns that fit a token budget, SHALL replace older turns in the prompt with a summary that records the ids of the turns it covers, and SHALL keep the original turns until retention ends.
 
 #### Scenario: A follow-up
@@ -19,15 +19,15 @@ The system SHALL store each turn and give the loop the most recent turns that fi
 - **THEN** the model receives the earlier turn with the answer
 
 #### Scenario: Over budget
-- **WHEN** history exceeds the budget
+- **WHEN** conversation context exceeds the budget
 - **THEN** older turns appear as a summary with source ids and the recent turns are verbatim
 
 #### Scenario: Summary fails
 - **WHEN** summarising fails
 - **THEN** the prompt keeps the recent turns that fit and uses no unverified summary
 
-### Requirement: History never holds conversation state
-The system SHALL NOT store the draft or the pending question in memory, and SHALL load no history for a new run on an expired conversation unless the person reopens it.
+### Requirement: Conversation context never holds the draft
+The system SHALL NOT store the draft or the pending question in memory, and SHALL load no conversation context for a new run on an expired conversation unless the person reopens it.
 
 #### Scenario: A draft exists
 - **WHEN** a draft and a pending question exist
@@ -86,7 +86,7 @@ The system SHALL refuse to store a value shaped like a credential, an access key
 
 #### Scenario: A key in a message
 - **WHEN** a turn contains an access-key-shaped value
-- **THEN** it is not stored in a fact and is redacted in history
+- **THEN** it is not stored in a fact and is redacted in conversation context
 
 ### Requirement: The audit log is separate and never a prompt input
 The system SHALL append one record per answer with the actor, conversation, memory item ids and skill names used, tool calls and outcomes, and the stop reason, SHALL store ids and outcomes and no message text, and SHALL give the prompt builder no path to read it.
@@ -122,8 +122,8 @@ The system SHALL write a candidate skill with its evidence to a review location 
 - **THEN** it is listed on the next run
 
 ### Requirement: Retention and deletion are defined
-The system SHALL expire each memory kind after a configured time to live, SHALL delete a person's user-level history and facts on request, and SHALL keep audit records with ids and outcomes but no content after such a deletion.
+The system SHALL expire each memory kind after a configured time to live, SHALL delete a person's user-level conversation context and facts on request, and SHALL keep audit records with ids and outcomes but no content after such a deletion.
 
 #### Scenario: A deletion request
 - **WHEN** a person asks to delete their memory
-- **THEN** their history and facts are gone and the audit records remain without content
+- **THEN** their conversation context and facts are gone and the audit records remain without content

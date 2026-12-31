@@ -13,8 +13,8 @@
 
 ## 3. The conversation
 
-- [ ] 3.1 Add the optional `history` argument to `AgentLoop.run`; verify existing loop tests pass unchanged and a second turn sees the first.
-- [ ] 3.2 Add the in-process chat loop with a bounded in-memory history; verify nothing is written to disk and a model error or cap gives one message and the next turn works.
+- [x] 3.1 Add the optional `context` argument to `AgentLoop.run`; verify existing loop tests pass unchanged and a second turn sees the first. — evidence: `tests/harness/test_agent_loop_context.py::test_earlier_turns_reach_the_model_between_the_system_prompt_and_the_new_message`, `::test_without_context_the_messages_are_exactly_what_they_were`, `::test_a_turn_that_is_not_user_or_assistant_is_refused_before_the_model_is_called`, `::test_context_can_only_be_passed_by_name`; the existing loop tests pass unchanged. Shared with `build-ops-agent-context` 2.1, done 2026-12-31.
+- [ ] 3.2 Add the in-process chat loop with a bounded in-memory conversation context; verify nothing is written to disk and a model error or cap gives one message and the next turn works.
 - [ ] 3.3 Verify a request to change something is answered as read-only and nothing is called.
 - [ ] 3.4 Verify no network call is made to any gateway and no secret appears in output, with a fake model and fake cloud.
 

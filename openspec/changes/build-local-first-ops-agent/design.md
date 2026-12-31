@@ -49,11 +49,11 @@ MCP servers). The read tools need a client library, so it goes in an optional `l
 imported only when `platformops chat` runs. The default install does not grow. How this
 fits a single-file Python binary later is unresolved (see Open Questions).
 
-### The loop gains history, backward compatibly
+### The loop gains conversation context, backward compatibly
 `AgentLoop.run(system, user)` builds a fresh message list per call, so it is single-turn.
-A chat needs earlier turns. The smallest change is an optional `history` argument that
+A chat needs earlier turns. The smallest change is an optional `context` argument that
 seeds the messages; with it absent, behavior and tests are unchanged. The chat keeps the
-history in memory and bounds it.
+conversation context in memory and bounds it.
 
 ### Data that leaves the machine
 Prompts and tool results go to the configured model endpoint. The projections keep to names,
@@ -80,7 +80,7 @@ Additive. The gateway path is untouched and the new command does nothing unless 
 optional dependency group is empty unless installed.
 
 ## Open Questions
-- Does `history` belong on `AgentLoop.run` or in the chat only, by folding earlier turns into
+- Does `context` belong on `AgentLoop.run` or in the chat only, by folding earlier turns into
   the user text? The first is cleaner; the second changes no existing code.
 - How does an optional boto3 extra fit the single-file binary decision
   (`python-single-binary-decision`)?

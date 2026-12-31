@@ -16,7 +16,7 @@ pass that proposes skills from repeated successful runs. This change takes that 
 differs from it where an ops agent must (see design).
 
 ## What Changes
-- Add **conversation history**: each turn stored per conversation and given to the loop within a
+- Add **conversation context**: each turn stored per conversation and given to the loop within a
   token budget, older turns replaced by a summary that keeps links to its source turns.
 - Add **facts memory**: typed, sourced, versioned facts for user preferences and organization
   conventions. A new value supersedes the old and the old is kept.
@@ -28,7 +28,7 @@ differs from it where an ops agent must (see design).
   reviewed `skills/` at a pinned revision, and a skill can narrow the tool registry but never widen it.
 - Add **skill candidates**: a proposal of a skill from repeated successful runs, written for review
   and never loaded until a person merges it.
-- Add an optional `history` argument to `AgentLoop.run`, backward compatible.
+- Add an optional `context` argument to `AgentLoop.run`, backward compatible.
 
 ## Non-Goals
 - Authority of any kind from memory: access, approval, scope and limits come from gateway checks.
@@ -43,7 +43,7 @@ differs from it where an ops agent must (see design).
 ## Capabilities
 
 ### New Capabilities
-- `ops-agent-context`: scoped, selective memory (history, facts), an audit log, and reviewed skill
+- `ops-agent-context`: scoped, selective memory (conversation context, facts), an audit log, and reviewed skill
   loading, none of which grants authority.
 
 ### Modified Capabilities
@@ -52,8 +52,8 @@ None.
 ## Impact
 Adds a memory package with a store `Protocol`, an in-memory fake and a PostgreSQL adapter (a
 numbered migration), a recall selector, a skill loader and an audit writer. Changes
-`AgentLoop.run` to accept `history`, and changes how `harness/ops_agent.py` builds the prompt.
-Overlaps: the `history` argument is also task 3.x of `build-local-first-ops-agent` (whichever
+`AgentLoop.run` to accept `context`, and changes how `harness/agent_mode.py` builds the prompt.
+Overlaps: the `context` argument is also task 3.x of `build-local-first-ops-agent` (whichever
 lands first adds it); conversation state stays in `build-ops-agent` 2.x; the topic list reuses the
 allowed resource types in `infra/allowed-resource-types.json`. Needs no new model credentials: tests
 use fakes, and summaries are produced through the existing model setting.

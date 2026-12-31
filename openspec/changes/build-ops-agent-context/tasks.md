@@ -4,20 +4,20 @@
 - [ ] 1.2 Add a `MemoryStore` `Protocol` and an in-memory fake covering turns, summaries, facts, fact history and audit; verify the fake obeys the same isolation tests the adapter will.
 - [ ] 1.3 Add the PostgreSQL adapter and a numbered migration, recorded like the other adapters, with a schema check at startup; verify against an isolated development database, and verify the tests skip cleanly without `PLATFORMOPS_DATABASE_URL`.
 
-## 2. History and summaries
+## 2. Conversation context and summaries
 
-- [ ] 2.1 Add the optional `history` argument to `AgentLoop.run`, backward compatible; write the failing test first (an answer in turn two is understood only with turn one) and verify every existing loop test still passes. Shared with `build-local-first-ops-agent`; whichever lands first adds it.
+- [x] 2.1 Add the optional `context` argument to `AgentLoop.run`, backward compatible; write the failing test first (an answer in turn two is understood only with turn one) and verify every existing loop test still passes. Shared with `build-local-first-ops-agent`; whichever lands first adds it. — evidence: `tests/harness/test_agent_loop_context.py::test_earlier_turns_reach_the_model_between_the_system_prompt_and_the_new_message`, `::test_without_context_the_messages_are_exactly_what_they_were`, `::test_a_turn_that_is_not_user_or_assistant_is_refused_before_the_model_is_called`, `::test_context_can_only_be_passed_by_name`; the existing loop tests pass unchanged. Done 2026-12-31 on `feature/ops-agent-loop-context`; also satisfies `build-local-first-ops-agent` 3.1.
 - [ ] 2.2 Store each turn and load the most recent turns within a token budget; verify the budget holds and the order is stable.
 - [ ] 2.3 Summarise older turns through the existing model setting, recording the covered turn ids, and keep the originals; verify the prompt shows a summary with source ids and recent turns verbatim.
 - [ ] 2.4 Fall back when summarising fails; verify the prompt keeps recent turns that fit and uses no unverified summary.
-- [ ] 2.5 Verify history never holds the draft or pending question, and that an expired conversation's history is not loaded for a new run.
+- [ ] 2.5 Verify conversation context never holds the draft or pending question, and that an expired conversation's context is not loaded for a new run.
 
 ## 3. Facts memory
 
 - [ ] 3.1 Add typed facts (kind, subject, value, source level, tags, version) with supersede-and-keep history; verify a changed value keeps the old with who and when, and a fact with no tag is refused.
 - [ ] 3.2 Add the confirm-then-write path for user facts, with a typed `propose` tool; verify a proposed preference is stored only after confirmation and never from the model alone.
 - [ ] 3.3 Read organization facts from reviewed repository files; verify no registered tool writes an organization fact.
-- [ ] 3.4 Refuse credential-shaped values and redact them in history; verify with access-key and bearer-token shapes, and record that this is a heuristic backstop.
+- [ ] 3.4 Refuse credential-shaped values and redact them in conversation context; verify with access-key and bearer-token shapes, and record that this is a heuristic backstop.
 
 ## 4. Selective recall
 
@@ -46,10 +46,10 @@
 ## 8. Retention and deletion
 
 - [ ] 8.1 Add a time to live per memory kind in configuration and expire accordingly; verify with a fake clock.
-- [ ] 8.2 Add a person's deletion of their own history and facts; verify they are gone and the audit records keep ids and outcomes with no content.
+- [ ] 8.2 Add a person's deletion of their own conversation context and facts; verify they are gone and the audit records keep ids and outcomes with no content.
 
 ## 9. Wire it in and close out
 
-- [ ] 9.1 Build the prompt in `harness/ops_agent.py` from the system prompt, the selected skill, recalled items and history; verify with a scripted model that each reaches the model and none reaches a policy path.
+- [ ] 9.1 Build the prompt in `harness/agent_mode.py` from the system prompt, the selected skill, recalled items and conversation context; verify with a scripted model that each reaches the model and none reaches a policy path. *(Corrected 2026-12-31: the loop is called from `harness/agent_mode.py`, not `harness/ops_agent.py`.)*
 - [ ] 9.2 With no store configured, verify the agent behaves as today and every existing test passes.
 - [ ] 9.3 Run `uv run pytest -q` (exit status checked directly) and `openspec validate build-ops-agent-context --strict`, and update the roadmap row and `docs/OPS_AGENT_DIRECTION.md`.
