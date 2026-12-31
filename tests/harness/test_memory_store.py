@@ -184,3 +184,45 @@ def test_text_with_a_nul_character_is_refused_by_every_store_and_nothing_is_stor
         store.append_turn(scope, "user", text)
 
     assert store.load_turns(scope) == []
+
+
+def test_the_latest_summary_is_returned_with_the_turns_it_covers(store):
+    scope = _scope()
+    assert store.latest_summary(scope) is None
+
+    store.save_summary(scope, "first", (1, 2))
+    saved = store.save_summary(scope, "second", (1, 2, 3, 4))
+
+    assert store.latest_summary(scope) == saved
+    assert (saved.text, saved.turn_ids) == ("second", (1, 2, 3, 4))
+
+
+@pytest.mark.parametrize(
+    "other", [{"user": "u2"}, {"thread": "t2"}, {"org": "b"}], ids=["user", "thread", "org"]
+)
+def test_a_summary_is_never_returned_outside_its_scope(store, other):
+    store.save_summary(_scope(), "private", (1,))
+
+    assert store.latest_summary(_scope(**other)) is None
+
+
+@pytest.mark.parametrize(
+    ("text", "turn_ids"),
+    [
+        ("", (1,)),
+        ("   ", (1,)),
+        ("a\x00b", (1,)),
+        (None, (1,)),
+        ("ok", ()),
+        ("ok", (0,)),
+        ("ok", (2, 1)),
+        ("ok", (1, 1)),
+        ("ok", (True,)),
+        ("ok", ("1",)),
+    ],
+)
+def test_a_summary_with_no_text_or_no_proper_source_ids_is_refused(store, text, turn_ids):
+    with pytest.raises(ValueError):
+        store.save_summary(_scope(), text, turn_ids)
+
+    assert store.latest_summary(_scope()) is None

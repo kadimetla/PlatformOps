@@ -1,29 +1,38 @@
-"""PostgreSQL store for conversation turns (build-ops-agent-context 1.3).
+"""PostgreSQL store for conversation turns and summaries (build-ops-agent-context 1.3, 2.3).
 
-Order is the database's own sequence (`turn_id`), never the wall clock. Every
+Order is the database's own sequence (`turn_id`, `summary_id`), never the wall clock. Every
 query names the organization, user and thread, so a thread id shared by two
 people cannot cross. Each write is one transaction; each read ends its own, so
 the connection is not left open mid-transaction.
 """
+from collections.abc import Sequence
 from pathlib import Path
 
 import psycopg
 from psycopg.rows import dict_row, tuple_row
 
 from harness.memory.scope import MemoryScope
-from harness.memory.store import StoredTurn, check_limit, check_scope, check_turn
+from harness.memory.store import (
+    StoredSummary,
+    StoredTurn,
+    check_limit,
+    check_scope,
+    check_summary,
+    check_turn,
+)
 
-_MIGRATION_PATH = Path(__file__).parent / "migrations" / "001_memory_turns.sql"
-_VERSION = "001_memory_turns"
+_MIGRATIONS_DIR = Path(__file__).parent / "migrations"
+_VERSIONS = ("001_memory_turns", "002_memory_summaries")
 
 
 def apply_memory_migrations(connection: psycopg.Connection) -> None:
     with connection.transaction():
-        connection.execute(_MIGRATION_PATH.read_text())
-        connection.execute(
-            "INSERT INTO memory_schema_migrations (version) VALUES (%s) ON CONFLICT DO NOTHING",
-            (_VERSION,),
-        )
+        for version in _VERSIONS:  # the first one creates the record table
+            connection.execute((_MIGRATIONS_DIR / f"{version}.sql").read_text())
+            connection.execute(
+                "INSERT INTO memory_schema_migrations (version) VALUES (%s) ON CONFLICT DO NOTHING",
+                (version,),
+            )
 
 
 def require_memory_migrated(connection: psycopg.Connection) -> None:
@@ -33,8 +42,10 @@ def require_memory_migrated(connection: psycopg.Connection) -> None:
     except psycopg.errors.UndefinedTable:
         connection.rollback()
         rows = []
-    if _VERSION not in {row[0] for row in rows}:
-        raise RuntimeError(f"the memory store is not migrated (missing {_VERSION})")
+    applied = {row[0] for row in rows}
+    missing = [version for version in _VERSIONS if version not in applied]
+    if missing:
+        raise RuntimeError(f"the memory store is not migrated (missing {', '.join(missing)})")
 
 
 class PostgresMemoryStore:
@@ -68,3 +79,31 @@ class PostgresMemoryStore:
             with self._connection.cursor(row_factory=dict_row) as cursor:
                 rows = cursor.execute(query, params).fetchall()
         return [StoredTurn(turn_id=r["turn_id"], role=r["role"], text=r["body"]) for r in reversed(rows)]
+
+    def save_summary(
+        self, scope: MemoryScope, text: str, turn_ids: Sequence[int]
+    ) -> StoredSummary:
+        check_scope(scope)
+        check_summary(text, turn_ids)
+        with self._connection.transaction():
+            with self._connection.cursor(row_factory=dict_row) as cursor:
+                row = cursor.execute(
+                    "INSERT INTO memory_summaries (org_id, user_id, thread_id, body, turn_ids) "
+                    "VALUES (%s, %s, %s, %s, %s) RETURNING summary_id",
+                    (scope.org_id, scope.user_id, scope.thread_id, text, list(turn_ids)),
+                ).fetchone()
+        return StoredSummary(row["summary_id"], text, tuple(turn_ids))
+
+    def latest_summary(self, scope: MemoryScope) -> StoredSummary | None:
+        check_scope(scope)
+        with self._connection.transaction():
+            with self._connection.cursor(row_factory=dict_row) as cursor:
+                row = cursor.execute(
+                    "SELECT summary_id, body, turn_ids FROM memory_summaries "
+                    "WHERE org_id = %s AND user_id = %s AND thread_id = %s "
+                    "ORDER BY summary_id DESC LIMIT 1",
+                    (scope.org_id, scope.user_id, scope.thread_id),
+                ).fetchone()
+        if row is None:
+            return None
+        return StoredSummary(row["summary_id"], row["body"], tuple(row["turn_ids"]))
