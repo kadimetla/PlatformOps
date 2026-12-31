@@ -94,6 +94,14 @@ through the existing model setting. The summary stores the ids and time bounds o
 turns stay until retention. If summarising fails, the prompt keeps the most recent turns that fit and drops
 the rest, never an unverified summary.
 
+*Amended 2026-12-31 (tasks 2.3 and 2.4 built):* a stored summary records the covered turn ids, not their time
+bounds; the turns are kept, so their times can be read from them. The summary reaches the model as a `user`
+turn labelled as background, because the loop accepts only user and assistant context. The recent turns are
+chosen from three quarters of the budget and the summary must fit in what they leave. A later summary builds on
+the stored one plus the newly dropped turns, so it can drift over a long thread. Once a thread is over budget,
+a new turn usually costs a model call, and the whole thread is read. Retention and deletion (8.x) must cover
+summaries as well as turns.
+
 ### 7. Facts are typed, sourced and versioned
 A fact has a kind (`preference`, `convention`), a subject, a value, a source level (`admin`,
 `user_stated`, `inferred`), applicability tags, a version, and a history of superseded values with who and

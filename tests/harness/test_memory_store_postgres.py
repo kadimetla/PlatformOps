@@ -190,3 +190,20 @@ def test_concurrent_writers_lose_no_turn_and_get_distinct_ids(schema, migrated):
     for worker in range(writers):  # each writer's own turns keep their order
         own = [turn.text for turn in stored if turn.text.startswith(f"w{worker}-")]
         assert own == [f"w{worker}-{index}" for index in range(per_writer)]
+
+
+def test_a_database_with_only_the_turns_migration_fails_the_check(migrated):
+    migrated.execute("DELETE FROM memory_schema_migrations WHERE version = %s", ("002_memory_summaries",))
+
+    with pytest.raises(RuntimeError, match="002_memory_summaries"):
+        require_memory_migrated(migrated)
+
+
+@pytest.mark.parametrize(("body", "turn_ids"), [("  ", [1]), ("x", [])])
+def test_the_database_itself_refuses_a_summary_with_no_text_or_no_sources(migrated, body, turn_ids):
+    with pytest.raises(psycopg.errors.CheckViolation):
+        migrated.execute(
+            "INSERT INTO memory_summaries (org_id, user_id, thread_id, body, turn_ids) "
+            "VALUES (%s, 'u', 't', %s, %s::bigint[])",
+            (ORG, body, turn_ids),
+        )
