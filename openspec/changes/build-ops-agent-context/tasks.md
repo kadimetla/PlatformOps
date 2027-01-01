@@ -14,7 +14,7 @@
 
 ## 3. Facts memory
 
-- [ ] 3.1 Add typed facts (kind, subject, value, source level, tags, version) with supersede-and-keep history; verify a changed value keeps the old with who and when, and a fact with no tag is refused.
+- [x] 3.1 Add typed facts (kind, subject, value, source level, tags, version) with supersede-and-keep history; verify a changed value keeps the old with who and when, and a fact with no tag is refused. — evidence: `tests/harness/test_memory_facts.py::test_a_changed_value_is_current_and_the_old_one_stays_with_who_and_when`, `::test_a_fact_that_is_not_well_formed_is_refused_and_nothing_is_stored`, `::test_another_persons_or_organizations_facts_are_never_returned`, `::test_concurrent_changes_to_one_fact_each_get_their_own_version` (PostgreSQL). Done 2026-12-31 on `feature/ops-agent-memory-facts`. No tool or confirm step writes a fact yet (3.2), and credential-shaped values are not yet refused (3.4).
 - [ ] 3.2 Add the confirm-then-write path for user facts, with a typed `propose` tool; verify a proposed preference is stored only after confirmation and never from the model alone.
 - [ ] 3.3 Read organization facts from reviewed repository files; verify no registered tool writes an organization fact.
 - [ ] 3.4 Refuse credential-shaped values and redact them in conversation context; verify with access-key and bearer-token shapes, and record that this is a heuristic backstop.

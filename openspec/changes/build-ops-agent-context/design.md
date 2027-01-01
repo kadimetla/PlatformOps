@@ -108,6 +108,12 @@ A fact has a kind (`preference`, `convention`), a subject, a value, a source lev
 when. Inferred facts are shown to the model as lower confidence and never used for anything but wording
 and defaults the person can change.
 
+*Amended 2026-12-31 (task 3.1 built):* a fact is identified by organization, user, kind and subject (exact
+text), not by thread. A change inserts the next version and updates nothing. The store refuses the `admin`
+source, since organization facts come from reviewed files (decision 4) and a stored user fact must not rank as
+one. "Who" is the fact's own user, the only writer of a user fact. Tags must come from the topic list in
+decision 2. Open for 3.2: whether an `inferred` write may supersede a `user_stated` value; the store allows it.
+
 ### 8. The audit log is separate and never fed back
 One append-only record per answer: the actor, the conversation, the memory item ids and skill names
 used, the tool calls and their outcomes, and the stop reason. It holds ids and outcomes, not message text
