@@ -11,9 +11,11 @@ PostgreSQL (`harness.memory.postgres`).
 import itertools
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Protocol
 
-from harness.memory.scope import MemoryScope
+from harness.memory.facts import Fact, check_fact
+from harness.memory.scope import MemoryScope, UserScope
 
 TURN_ROLES = ("user", "assistant")
 
@@ -44,6 +46,32 @@ class MemoryStore(Protocol):
     ) -> StoredSummary: ...
 
     def latest_summary(self, scope: MemoryScope) -> StoredSummary | None: ...
+
+    def put_fact(
+        self,
+        scope: UserScope,
+        *,
+        kind: str,
+        subject: str,
+        value: str,
+        source: str,
+        tags: Sequence[str],
+    ) -> Fact:
+        """Add the next version of the fact with this kind and subject."""
+        ...
+
+    def current_facts(self, scope: UserScope) -> list[Fact]:
+        """The newest version of each fact, ordered by kind then subject."""
+        ...
+
+    def fact_history(self, scope: UserScope, kind: str, subject: str) -> list[Fact]:
+        """Every version of one fact, oldest first."""
+        ...
+
+
+def check_user_scope(scope: object) -> None:
+    if not isinstance(scope, UserScope):
+        raise ValueError("a UserScope is required")
 
 
 def check_scope(scope: object) -> None:
@@ -80,6 +108,7 @@ class InMemoryMemoryStore:
         self._ids = itertools.count(1)
         self._summaries: dict[MemoryScope, StoredSummary] = {}
         self._summary_ids = itertools.count(1)
+        self._facts: dict[UserScope, dict[tuple[str, str], list[Fact]]] = {}
 
     def append_turn(self, scope: MemoryScope, role: str, text: str) -> StoredTurn:
         check_scope(scope)
@@ -106,3 +135,33 @@ class InMemoryMemoryStore:
     def latest_summary(self, scope: MemoryScope) -> StoredSummary | None:
         check_scope(scope)
         return self._summaries.get(scope)
+
+    def put_fact(
+        self,
+        scope: UserScope,
+        *,
+        kind: str,
+        subject: str,
+        value: str,
+        source: str,
+        tags: Sequence[str],
+    ) -> Fact:
+        check_user_scope(scope)
+        tags = check_fact(kind, subject, value, source, tags)
+        versions = self._facts.setdefault(scope, {}).setdefault((kind, subject), [])
+        fact = Fact(
+            kind, subject, value, source, tags,
+            version=len(versions) + 1,
+            changed_by=scope.user_id,
+            changed_at=datetime.now(timezone.utc),
+        )
+        versions.append(fact)
+        return fact
+
+    def current_facts(self, scope: UserScope) -> list[Fact]:
+        check_user_scope(scope)
+        return [versions[-1] for _, versions in sorted(self._facts.get(scope, {}).items())]
+
+    def fact_history(self, scope: UserScope, kind: str, subject: str) -> list[Fact]:
+        check_user_scope(scope)
+        return list(self._facts.get(scope, {}).get((kind, subject), []))

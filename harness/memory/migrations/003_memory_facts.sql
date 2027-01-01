@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS memory_facts (
+    org_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    value TEXT NOT NULL,
+    source TEXT NOT NULL,
+    tags TEXT[] NOT NULL,
+    changed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (org_id, user_id, kind, subject, version),
+    CONSTRAINT memory_facts_kind CHECK (kind IN ('preference', 'convention')),
+    CONSTRAINT memory_facts_source CHECK (source IN ('user_stated', 'inferred')),
+    CONSTRAINT memory_facts_has_tags CHECK (cardinality(tags) > 0),
+    CONSTRAINT memory_facts_version CHECK (version > 0),
+    CONSTRAINT memory_facts_org_not_blank CHECK (btrim(org_id, E' \t\r\n') <> ''),
+    CONSTRAINT memory_facts_user_not_blank CHECK (btrim(user_id, E' \t\r\n') <> ''),
+    CONSTRAINT memory_facts_subject_not_blank CHECK (btrim(subject, E' \t\r\n') <> ''),
+    CONSTRAINT memory_facts_value_not_blank CHECK (btrim(value, E' \t\r\n') <> '')
+);
