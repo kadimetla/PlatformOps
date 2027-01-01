@@ -11,6 +11,8 @@ under policy that was only true when the question was asked.
 Boundaries kept from the harness this replaced (harness/core.py is now a thin
 facade over this module):
   - one pending question per conversation, answerable once;
+  - one run or answer at a time per conversation, so an overlapping request
+    cannot replace the pending question of the one still running;
   - an answer must carry the interrupt id of the question and come from the
     actor who started the conversation;
   - the clarification round cap;
@@ -18,8 +20,10 @@ facade over this module):
 
 Not built yet, and not claimed: the viewer-specific capability projection
 (build-capability-picker tasks 1.x-2.x) and a durable store (task 4.1).
-State lives in this process and has no expiry.
+State lives in this process and has no expiry. So does the run claim: several
+workers need the durable store's lease (build-ops-agent 2.7 and 2.10).
 """
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Mapping, Protocol
@@ -202,6 +206,22 @@ class OpsAgent:
         self._capabilities.update(extra_capabilities or {})
         self.pending: dict[str, _Pending] = {}
         self._bound: dict[str, _Bound] = {}
+        self._running: set[str] = set()
+
+    @contextmanager
+    def claim(self, conversation_id: str):
+        """Hold the conversation for one run or answer; refuse a second one.
+        Released however the block ends, cancellation included."""
+        if conversation_id in self._running:
+            raise ValueError(
+                f"conversation {conversation_id!r} is already being processed; "
+                "wait for the reply"
+            )
+        self._running.add(conversation_id)
+        try:
+            yield
+        finally:
+            self._running.discard(conversation_id)
 
     async def handle(
         self,
@@ -212,31 +232,32 @@ class OpsAgent:
         capability_id: str | None = None,
     ) -> HITLEvent | PlatformOpsEvent:
         _require_active_session(actor)
-        if conversation_id in self.pending:
-            raise ValueError(
-                f"a question is already pending for conversation {conversation_id!r}; "
-                "answer it or start a new conversation"
-            )
-        self.check_owner(conversation_id, actor)
-        bound = self._bound.get(conversation_id)
-
-        if capability_id is not None:
-            agent_id = self._capabilities.get(capability_id)
-            if agent_id is None:
-                raise ValueError(f"unknown capability {capability_id!r}")
-            if bound is not None and bound.agent_id != agent_id:
+        with self.claim(conversation_id):
+            if conversation_id in self.pending:
                 raise ValueError(
-                    "this conversation is bound to another flow; start a new conversation"
+                    f"a question is already pending for conversation {conversation_id!r}; "
+                    "answer it or start a new conversation"
                 )
-            return await self._start_agent(actor, conversation_id, self._agents[agent_id], text, scope_hint)
+            self.check_owner(conversation_id, actor)
+            bound = self._bound.get(conversation_id)
 
-        if bound is not None:
-            return await self._start_agent(
-                actor, conversation_id, self._agents[bound.agent_id], text, scope_hint
+            if capability_id is not None:
+                agent_id = self._capabilities.get(capability_id)
+                if agent_id is None:
+                    raise ValueError(f"unknown capability {capability_id!r}")
+                if bound is not None and bound.agent_id != agent_id:
+                    raise ValueError(
+                        "this conversation is bound to another flow; start a new conversation"
+                    )
+                return await self._start_agent(actor, conversation_id, self._agents[agent_id], text, scope_hint)
+
+            if bound is not None:
+                return await self._start_agent(
+                    actor, conversation_id, self._agents[bound.agent_id], text, scope_hint
+                )
+            return await self._classify(
+                actor, conversation_id, IntakeRequest(raw_text=text), scope_hint
             )
-        return await self._classify(
-            actor, conversation_id, IntakeRequest(raw_text=text), scope_hint
-        )
 
     def check_owner(self, conversation_id: str, actor: ActorSession) -> None:
         bound = self._bound.get(conversation_id)
@@ -261,47 +282,48 @@ class OpsAgent:
         self, actor: ActorSession, conversation_id: str, interrupt_id: str, answer: str
     ) -> HITLEvent | PlatformOpsEvent:
         _require_active_session(actor)
-        pending = self.pending.get(conversation_id)
-        if pending is None:
-            raise ValueError(f"no pending clarification for request {conversation_id!r}")
-        # Every refusal below happens before the pending entry is popped, so
-        # a refused answer leaves the question answerable.
-        if pending.interrupt_id != interrupt_id:
-            raise ValueError(
-                f"interrupt {interrupt_id!r} does not match the pending "
-                f"clarification for request {conversation_id!r}"
-            )
-        if pending.actor_id != actor.actor.user_id:
-            raise ValueError("resume actor does not match the actor who started this run")
-        if not answer:
-            raise ValueError("clarification answer must not be empty")
-
-        if pending.pending_kind == "intake":
-            prior: IntakeRequest = pending.state
-            if prior.clarification_round + 1 >= _MAX_CLARIFICATION_ROUNDS:
+        with self.claim(conversation_id):
+            pending = self.pending.get(conversation_id)
+            if pending is None:
+                raise ValueError(f"no pending clarification for request {conversation_id!r}")
+            # Every refusal below happens before the pending entry is popped, so
+            # a refused answer leaves the question answerable.
+            if pending.interrupt_id != interrupt_id:
                 raise ValueError(
-                    f"clarification round cap ({_MAX_CLARIFICATION_ROUNDS}) already reached"
+                    f"interrupt {interrupt_id!r} does not match the pending "
+                    f"clarification for request {conversation_id!r}"
                 )
-            self.pending.pop(conversation_id)
-            request = IntakeRequest(
-                raw_text=f"{prior.raw_text}\n\nClarification: {answer}",
-                clarification_round=prior.clarification_round + 1,
-            )
-            return await self._classify(actor, conversation_id, request, pending.scope_hint)
+            if pending.actor_id != actor.actor.user_id:
+                raise ValueError("resume actor does not match the actor who started this run")
+            if not answer:
+                raise ValueError("clarification answer must not be empty")
 
-        agent = self._agents[pending.pending_kind]
-        # Live re-check: the scope hint stored with the question is not proof
-        # of authority now.
-        if pending.scope_hint is None or not check_tenant_policy(
-            pending.scope_hint.tenant.org_bu, agent.intent
-        ):
-            raise ValueError(_TENANT_REFUSAL)
-        agent.check_resumable(pending.state)
-        self.pending.pop(conversation_id)
-        turn = await agent.resume(
-            actor, conversation_id, pending.state, answer, self._model
-        )
-        return self._record(conversation_id, actor, agent, pending.scope_hint, turn)
+            if pending.pending_kind == "intake":
+                prior: IntakeRequest = pending.state
+                if prior.clarification_round + 1 >= _MAX_CLARIFICATION_ROUNDS:
+                    raise ValueError(
+                        f"clarification round cap ({_MAX_CLARIFICATION_ROUNDS}) already reached"
+                    )
+                self.pending.pop(conversation_id)
+                request = IntakeRequest(
+                    raw_text=f"{prior.raw_text}\n\nClarification: {answer}",
+                    clarification_round=prior.clarification_round + 1,
+                )
+                return await self._classify(actor, conversation_id, request, pending.scope_hint)
+
+            agent = self._agents[pending.pending_kind]
+            # Live re-check: the scope hint stored with the question is not proof
+            # of authority now.
+            if pending.scope_hint is None or not check_tenant_policy(
+                pending.scope_hint.tenant.org_bu, agent.intent
+            ):
+                raise ValueError(_TENANT_REFUSAL)
+            agent.check_resumable(pending.state)
+            self.pending.pop(conversation_id)
+            turn = await agent.resume(
+                actor, conversation_id, pending.state, answer, self._model
+            )
+            return self._record(conversation_id, actor, agent, pending.scope_hint, turn)
 
     async def _classify(
         self,

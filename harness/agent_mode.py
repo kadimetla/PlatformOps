@@ -44,27 +44,28 @@ class AgentMode:
         scope_hint: ScopeHint | None = None,
     ) -> HITLEvent | PlatformOpsEvent:
         _require_active_session(actor)
-        if conversation_id in self._ops.pending:
-            raise ValueError(
-                f"a question is already pending for conversation {conversation_id!r}; "
-                "answer it or start a new conversation"
+        with self._ops.claim(conversation_id):
+            if conversation_id in self._ops.pending:
+                raise ValueError(
+                    f"a question is already pending for conversation {conversation_id!r}; "
+                    "answer it or start a new conversation"
+                )
+            self._ops.check_owner(conversation_id, actor)
+
+            provision = self._ops.sub_agent("provision")
+            run = ProvisionToolRun(provision, actor, conversation_id, scope_hint, self._model)
+            loop = AgentLoop(self._model, ToolRegistry([run.tool()]), settings=self._settings)
+            result = await loop.run(_SYSTEM_PROMPT, text)
+
+            # A run a cap or an error stopped commits nothing: whatever the tool
+            # proposed is discarded, so no question is left pending and the
+            # conversation is not bound to the sub-agent.
+            if run.turn is not None and result.stopped is None:
+                return self._ops.record_turn(conversation_id, actor, provision, scope_hint, run.turn)
+            return PlatformOpsEvent(
+                event_id=str(uuid4()),
+                request_id=conversation_id,
+                kind=EventKind.AGENT_MESSAGE,
+                payload={"text": result.text},
+                created_at=datetime.now(timezone.utc),
             )
-        self._ops.check_owner(conversation_id, actor)
-
-        provision = self._ops.sub_agent("provision")
-        run = ProvisionToolRun(provision, actor, conversation_id, scope_hint, self._model)
-        loop = AgentLoop(self._model, ToolRegistry([run.tool()]), settings=self._settings)
-        result = await loop.run(_SYSTEM_PROMPT, text)
-
-        # A run a cap or an error stopped commits nothing: whatever the tool
-        # proposed is discarded, so no question is left pending and the
-        # conversation is not bound to the sub-agent.
-        if run.turn is not None and result.stopped is None:
-            return self._ops.record_turn(conversation_id, actor, provision, scope_hint, run.turn)
-        return PlatformOpsEvent(
-            event_id=str(uuid4()),
-            request_id=conversation_id,
-            kind=EventKind.AGENT_MESSAGE,
-            payload={"text": result.text},
-            created_at=datetime.now(timezone.utc),
-        )
