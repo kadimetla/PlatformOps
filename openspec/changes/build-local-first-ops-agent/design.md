@@ -66,6 +66,16 @@ In a shared account a resource name can be written by someone else. Tool results
 to the model as data, and the system prompt says so. The tools are read-only and the loop has
 no outbound tool, so a poisoned name can mislead an answer but cannot change or send anything.
 
+### Amended 2026-12-31: three clouds, through their command lines
+Replaces "boto3 is an optional extra" and the AWS-only tool list; those sections stay as the earlier
+reasoning. `harness/cloud_tools.py` holds, per cloud, three tools of fixed argument lists run without a
+shell; the model supplies no argument, and the person supplies only the target name at start. This answers
+the open question "boto3 or the CLI": one mechanism covers all three clouds, reuses sign-ins people already
+have, and adds no dependency, at the cost of needing the command line installed and depending on its JSON
+shape. `/login` runs `aws sso login`, `az login --use-device-code` or `gcloud auth login` in the person's
+terminal; PlatformOps sees no password or token. A command's error text is never shown or sent to the model;
+each command run is printed so the person can run it. Each command inherits the person's environment.
+
 ## Risks / Trade-offs
 - **Not a security boundary against the user.** The process runs with the person's own
   permissions. The tools stop the model overreaching; they do not stop the person.

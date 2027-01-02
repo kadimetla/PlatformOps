@@ -23,6 +23,17 @@ later as optional layers, not as the entry fee.
 - Say plainly, in the product and the docs, what local mode cannot do: apply changes,
   approve, or leave an audit trail. Those need the organization gateway.
 
+*Amended 2026-12-31 (owner asked for AWS, Azure or GCP sign-in, runnable now):* the chat covers all three
+clouds, `--cloud aws|azure|gcp`, each with three fixed read tools and a named target (`--profile`,
+`--subscription`, `--project`). The tools run the cloud's own command line instead of boto3, so the optional
+extra above is not added. `/login` runs that command line's sign-in when the person types it. The AWS-only
+text and the "Azure and GCP" non-goal are superseded.
+
+*Amended 2026-12-31 (second):* `platformops web` serves the existing web page and `/runs` on this machine
+with the same agent, so "a local web page" is no longer a non-goal (`docs/LOCAL_HARNESS_DESIGN.md`). It binds
+to the loopback address, needs a one-time token and refuses another host or origin
+(`tests/transports/test_local_web.py`).
+
 ## Non-Goals
 - Applying, creating, updating or deleting anything, and the `provision` tool in local mode.
 - A gateway, sign-in, database or any stored state; saving transcripts.
