@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Local mode needs only a model and a named profile
-The system SHALL start a local chat with no gateway, database or sign-in, SHALL refuse to start without an explicitly named cloud profile, and SHALL print the account and ARN it will use before the first prompt.
+The system SHALL start a local chat with no gateway, database or PlatformOps sign-in, SHALL support AWS, Azure and GCP through the person's own command-line sign-in, SHALL refuse to start without an explicitly named profile, subscription or project, and SHALL print the identity it will use before the first prompt.
 
 #### Scenario: No profile named
 - **WHEN** local chat starts without a profile setting
@@ -9,7 +9,14 @@ The system SHALL start a local chat with no gateway, database or sign-in, SHALL 
 
 #### Scenario: Identity shown
 - **WHEN** the profile resolves
-- **THEN** the account and ARN are printed before the first prompt
+- **THEN** the signed-in account and target are printed before the first prompt
+
+### Requirement: The local web page is for this machine only
+The system SHALL serve the local web chat on the loopback address only, SHALL require a one-time token for every run, and SHALL refuse a request that names another host or origin.
+
+#### Scenario: Another website
+- **WHEN** a page from another origin, or a request without the token, asks for a run
+- **THEN** it is refused and no model or cloud command runs
 
 ### Requirement: Read-only is enforced in code
 The system SHALL expose only tools for an explicit, fixed set of read operations, SHALL register no tool that creates, changes or deletes, SHALL offer no generic API-call tool, and SHALL keep this true however broad the profile is.
@@ -37,7 +44,11 @@ The system SHALL grant nothing the profile lacks, SHALL show a cloud refusal as 
 - **THEN** the chat names the sign-in command to run
 
 ### Requirement: Nothing is stored or sent to an organization
-The system SHALL keep the conversation in memory only, SHALL make no call to a gateway, and SHALL make network calls only to the configured model endpoint and to the three read operations of the cloud.
+The system SHALL keep the conversation in memory only, SHALL make no call to a gateway, and SHALL itself start only the configured model endpoint, the chosen cloud's fixed read commands, and that cloud's sign-in command when the person asks for it.
+
+#### Scenario: Sign in
+- **WHEN** the person types the sign-in command
+- **THEN** the cloud's own sign-in runs and PlatformOps receives no password or token
 
 #### Scenario: Exit
 - **WHEN** the person quits

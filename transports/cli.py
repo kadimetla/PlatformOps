@@ -73,6 +73,34 @@ def _handle_run(args: argparse.Namespace) -> int:
     return 1
 
 
+def _handle_chat(args: argparse.Namespace) -> int:
+    from harness.cloud_tools import CLOUDS
+
+    cloud = CLOUDS[args.cloud]
+    flag = cloud.target_flag
+    target = getattr(args, flag.lstrip("-"))
+    if args.cloud == "aws":
+        target = target or os.environ.get("PLATFORMOPS_AWS_PROFILE")
+    if not target:
+        print(
+            f"error: --cloud {args.cloud} needs {flag}; there is no default. "
+            f"List yours with: {cloud.find_target}",
+            file=sys.stderr,
+        )
+        return 2
+    if args.command == "app":
+        from transports.local_app import run_local_app
+
+        return run_local_app(args.cloud, target)
+    if args.command == "web":
+        from transports.local_web import run_local_web
+
+        return run_local_web(args.cloud, target, port=args.port)
+    from transports.local_chat import run_local_chat
+
+    return run_local_chat(args.cloud, target)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="platformops")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -107,6 +135,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="Structured target in org:bu/project/workspace form",
     )
     run.set_defaults(handler=_handle_run)
+
+    for name, summary in (
+        ("chat", "Read-only chat about your own cloud, in the terminal"),
+        ("web", "The same chat in the web page, served on this machine only"),
+        ("app", "A desktop window and the terminal chat together (trial)"),
+    ):
+        chat = subparsers.add_parser(name, help=summary)
+        chat.add_argument("--cloud", required=True, choices=("aws", "azure", "gcp"))
+        chat.add_argument("--profile", help="AWS profile (or PLATFORMOPS_AWS_PROFILE)")
+        chat.add_argument("--subscription", help="Azure subscription name or id")
+        chat.add_argument("--project", help="Google Cloud project id")
+        chat.set_defaults(handler=_handle_chat)
+        if name == "web":
+            chat.add_argument("--port", type=int, default=8765)
 
     return parser
 

@@ -26,6 +26,12 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest", "cryptography"]
+# `platformops app`, the desktop window (a trial). Linux uses the Qt backend, which
+# installs as wheels; Windows and macOS use the system's own web view.
+desktop = [
+    "pywebview; sys_platform != 'linux'",
+    "pywebview[qt]; sys_platform == 'linux'",
+]
 
 [tool.pytest.ini_options]
 markers = [

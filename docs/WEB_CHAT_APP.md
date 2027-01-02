@@ -210,6 +210,41 @@ account; no seeding step exists. The console adapter refuses `PLATFORMOPS_ENVIRO
   a new link.
 - **Not built:** SMTP delivery, the production key provider, an in-chat sign-in form, the WebSocket transport.
 
+## Chat about your own cloud, no gateway
+**Added 2026-12-31 by `build-local-first-ops-agent`.** Read-only, in a terminal. No database, gateway or
+PlatformOps sign-in. It uses the sign-in of the cloud's own command line.
+
+```sh
+# The first run asks for your OpenAI key (hidden) and saves it in ~/.config/platformops/llm.env.
+uv run python -m transports.cli chat --cloud azure --subscription "<name or id>"
+uv run python -m transports.cli chat --cloud gcp   --project "<project id>"
+uv run python -m transports.cli chat --cloud aws   --profile "<profile>"     # needs the AWS CLI
+```
+
+**In the web page** instead of the terminal: build the page once (`cd frontend && npm install && npm run
+build`), then run the same command with `web` in place of `chat` and open the printed link. It serves this
+machine only, and the link's one-time token is kept in the page's memory, so a reload needs the link again.
+Sign in to the cloud in a terminal first. The page takes `/help`, `/who`, `/tools` and `/run <tool>`, which need no model; there is no shell. The page's "Target" field is ignored here. Conversations are not
+shared with the terminal and are gone when the command stops. Design: [LOCAL_HARNESS_DESIGN.md](LOCAL_HARNESS_DESIGN.md).
+
+**Desktop window (trial, 2026-12-31 design, built 2027-01-01):** `uv sync --all-extras` once, then the same
+command with `app` in place of `chat`. A window opens and the terminal chat runs in the same shell; the two
+keep separate conversations. `/quit` closes both. Tried on WSL2 with the Qt backend; not on Windows, macOS
+or a Linux desktop.
+
+In the terminal chat, type `/login` to sign in to the cloud, `/tools` to list what the agent can do, `/run <tool>` to run one
+without a model, `/quit` to leave. `PLATFORMOPS_MODEL` picks another model. Your messages and the tool
+results, including resource names, go to the model provider. The tools only read, however much your cloud
+sign-in allows.
+
+| Part | State |
+|---|---|
+| Identity and listing on Azure | Run against a real subscription 2026-12-31, without a model |
+| GCP | Run against a real project; its sign-in had expired, so nothing was listed |
+| AWS | Tested with a fake only; the CLI is not installed here |
+| A real model choosing tools | Not yet run (task 4.1) |
+| `/login` | Tested with a fake only |
+
 ## Session Handling
 **Corrected 2026-10-01 by `openspec/changes/archive/2026-10-01-unify-browser-agui-control-plane/`** -- **current behavior:**
 `POST /runs` and `POST /commands` run `browser_mutation_principal_dependency`
