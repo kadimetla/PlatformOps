@@ -18,6 +18,13 @@ The system SHALL serve the local web chat on the loopback address only, SHALL re
 - **WHEN** a page from another origin, or a request without the token, asks for a run
 - **THEN** it is refused and no model or cloud command runs
 
+### Requirement: The person can switch cloud and target
+The system SHALL let the person change a conversation's cloud and target by a typed command, SHALL keep the current one when the new one cannot be read, SHALL give the model no way to change it, and SHALL NOT carry earlier turns from one target into questions about another.
+
+#### Scenario: A switch
+- **WHEN** the person switches a conversation to another subscription
+- **THEN** later tool calls use it and other conversations keep theirs
+
 ### Requirement: Read-only is enforced in code
 The system SHALL expose only tools for an explicit, fixed set of read operations, SHALL register no tool that creates, changes or deletes, SHALL offer no generic API-call tool, and SHALL keep this true however broad the profile is.
 

@@ -224,7 +224,7 @@ uv run python -m transports.cli chat --cloud aws   --profile "<profile>"     # n
 **In the web page** instead of the terminal: build the page once (`cd frontend && npm install && npm run
 build`), then run the same command with `web` in place of `chat` and open the printed link. It serves this
 machine only, and the link's one-time token is kept in the page's memory, so a reload needs the link again.
-Sign in to the cloud in a terminal first. The page takes `/help`, `/who`, `/tools` and `/run <tool>`, which need no model; there is no shell. The page's "Target" field is ignored here. Conversations are not
+Sign in to the cloud in a terminal first. The page takes `/help`, `/who`, `/tools` and `/run <tool>`, which need no model; there is no shell. `/accounts <cloud>` lists subscriptions, projects or profiles, and `/use <cloud> <name>` switches this conversation to one; only a typed command switches, never the model. The page's "Target" field is ignored here. Conversations are not
 shared with the terminal and are gone when the command stops. Design: [LOCAL_HARNESS_DESIGN.md](LOCAL_HARNESS_DESIGN.md).
 
 **Desktop window (trial, 2026-12-31 design, built 2027-01-01):** `uv sync --all-extras` once, then the same

@@ -93,3 +93,12 @@ def test_a_shell_command_cannot_be_run_from_the_page():
     assert "No tool named" in _reply(client, "/run az group delete")
     assert "ran:" not in _reply(client, "/sh az group list")
     assert model.seen == []
+
+
+def test_switching_in_one_conversation_leaves_the_others_alone():
+    client = _client(_Model())
+
+    assert "Now on gcp" in _events(_post(client, "/use gcp proj", "a"))[2]["delta"]
+
+    assert "gcp: proj" in _events(_post(client, "/who", "a"))[2]["delta"]
+    assert "azure: s-1" in _events(_post(client, "/who", "b"))[2]["delta"]

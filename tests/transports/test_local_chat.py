@@ -20,6 +20,8 @@ _ANSWERS = {
     ("aws", "cloudfront", "list-distributions"): {"DistributionList": {"Items": [
         {"Id": "E1", "DomainName": "d.example", "Aliases": {"Items": ["a.example"]},
          "Status": "Deployed", "Enabled": True, "Comment": "private note"}]}},
+    ("az", "account", "list"): [{"name": "Sub One"}, {"name": "Sub Two"}],
+    ("gcloud", "projects", "list"): [{"projectId": "proj"}],
     ("az", "account", "show"): {"name": "Sub", "id": "s-1", "tenantId": "t-1", "user": {"name": "p@x"}},
     ("az", "group", "list"): [{"name": "rg1", "location": "eastus", "tags": {"k": "secret-tag"}}],
     ("az", "resource", "list"): [{"name": "st1", "type": "Microsoft.Storage/storageAccounts",
@@ -212,3 +214,75 @@ def test_a_missing_target_names_the_flag_and_starts_nothing(cloud, flag, monkeyp
 
     assert cli.main(["chat", "--cloud", cloud]) == 2
     assert flag in capsys.readouterr().err
+
+
+def test_use_switches_cloud_and_target_and_the_tools_follow():
+    text, runner, _ = _run(["/use gcp proj", "/run list_storage_buckets", "/tools"])
+
+    assert "Now on gcp: proj" in text and "b1" in text and "list_enabled_services" in text
+    assert runner.calls[-1][:3] == ["gcloud", "storage", "buckets"]
+    assert "--project=proj" in runner.calls[-1]
+
+
+def test_a_name_with_spaces_is_one_argument():
+    _, runner, _ = _run(["/use azure Sub Two", "/run list_resources"])
+
+    assert runner.calls[-1][-4:] == ["--subscription", "Sub Two", "--output", "json"]
+
+
+def test_a_target_that_cannot_be_read_is_not_switched_to():
+    class _OnlyFirst(_Runner):
+        async def __call__(self, argv):
+            if "nope" in argv:
+                self.calls.append(list(argv))
+                return 1, "", "AuthorizationFailed"
+            return await super().__call__(argv)
+
+    text, runner, _ = _run(["/use azure nope", "/run list_resources"], runner=_OnlyFirst())
+
+    assert "Still on azure target-1" in text
+    assert "target-1" in runner.calls[-1]
+
+
+@pytest.mark.parametrize("line", ["/use", "/use azure", "/use oracle x", "/use azure --debug"])
+def test_a_malformed_switch_runs_nothing_new(line):
+    text, runner, _ = _run([line])
+
+    assert "Type /use" in text and len(runner.calls) == 1  # the banner only
+
+
+def test_accounts_lists_the_names_to_switch_to():
+    text, _, _ = _run(["/accounts", "/accounts gcp"])
+
+    assert "Sub One" in text and "Sub Two" in text and "proj" in text
+
+
+def test_earlier_turns_do_not_follow_you_to_another_account():
+    model = _Model(_say("one"), _say("two"), _say("three"))
+
+    _run(["first", "/use azure Sub Two", "second", "/use azure target-1", "third"], model=model)
+
+    assert ("user", "first") not in model.seen[1]
+    assert ("user", "first") in model.seen[2]
+
+
+def test_the_model_has_no_tool_that_switches():
+    model = _Model(_use("use", cloud="gcp", target="proj"), _say("I cannot."))
+
+    _, runner, _ = _run(["switch to gcp"], model=model)
+
+    assert all(argv[0] == "az" for argv in runner.calls)
+
+
+def test_you_can_sign_in_to_another_cloud_before_switching_to_it():
+    text, runner, signed = _run(["/login gcp"])
+
+    assert signed == [["gcloud", "auth", "login", "--no-launch-browser"]]
+    assert "/use gcp" in text and len(runner.calls) == 1
+
+
+@pytest.mark.parametrize("line", ["/login oracle", "/login aws", "/login aws --x"])
+def test_a_sign_in_that_cannot_be_run_runs_nothing(line):
+    text, _, signed = _run([line])
+
+    assert signed == [] and "Type /login" in text

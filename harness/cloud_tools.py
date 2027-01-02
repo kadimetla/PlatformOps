@@ -227,6 +227,33 @@ class Cloud:
     login: Callable[[str], list[str]]
 
 
+async def list_targets(cloud_name: str, run: Runner) -> str:
+    """The subscriptions, projects or profiles this sign-in can name, one per line."""
+    try:
+        if cloud_name == "azure":
+            data = await _json(run, ["az", "account", "list", "--output", "json"])
+            names = [row["name"] for row in data]
+        elif cloud_name == "gcp":
+            data = await _json(run, ["gcloud", "projects", "list", "--format=json"])
+            names = [row["projectId"] for row in data]
+        else:  # the AWS command prints plain lines, not JSON
+            try:
+                code, out, err = await run(["aws", "configure", "list-profiles"])
+            except FileNotFoundError:
+                raise _Failed("The aws command line is not installed.") from None
+            if code != 0:
+                raise _Failed(_explain(err, "aws"))
+            names = out.split()
+    except _Failed as failure:
+        return str(failure)
+    except (KeyError, TypeError):
+        return "The cloud returned a shape this tool does not understand."
+    if not names:
+        return "None found."
+    more = f"\n  (showing {MAX_ITEMS} of {len(names)})" if len(names) > MAX_ITEMS else ""
+    return "\n".join(f"  {str(name)[:_MAX_FIELD]}" for name in names[:MAX_ITEMS]) + more
+
+
 CLOUDS: dict[str, Cloud] = {
     "aws": Cloud(
         "--profile", "aws configure list-profiles", _aws,
