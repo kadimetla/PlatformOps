@@ -68,10 +68,10 @@ def create_local_app(
         try:
             commands.clear()
             line = text.strip()
-            if line == "/login":
+            if line.split()[0] == "/login":
                 reply, error = "Sign in from the terminal: type /login in `platformops chat`.", None
             elif line.startswith("/"):
-                reply, error = await agent.command(line), None
+                reply, error = await agent.command(thread, line), None
             else:
                 reply, error = await agent.ask(thread, line)
             ran = "".join(f"\nran: {command}" for command in commands)
